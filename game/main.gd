@@ -38,6 +38,8 @@ const TALENTS := {
 	"armor": "Forsterket rustning · +1 til forsvar",
 }
 
+var base_path := ""
+var slot := 1
 var profile_path := ProfileStore.SAVE_PATH
 
 var _sound := preload("res://game/soundscape.gd").new()
@@ -137,12 +139,18 @@ var _retry_save_at := 0
 
 
 func _ready() -> void:
-	Language.configure(profile_path)
+	base_path = profile_path
+	var settings := ConfigFile.new()
+	settings.load(base_path+".slots")
+	slot = clampi(settings.get_value("save","slot",1),1,3)
+	profile_path = ProfileStore.slot_path(base_path,slot)
+	Language.configure(base_path)
 	var recovery := {}
 	_profile = ProfileStore.read(profile_path,recovery)
 	theme = _theme()
 	add_child(_sound)
-	_sound.configure(profile_path)
+	_sound.configure(base_path)
+	_sound.camp_requested.connect(_camp)
 	_build_interface()
 	var resuming: bool = not _profile.dungeon.is_empty()
 	if not resuming and not _profile.run.is_empty():
@@ -184,6 +192,10 @@ func _open_book(build := "runecaster") -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if has_node("CampHub"):
+		if event.is_action_pressed("ui_cancel"):
+			$CampHub.queue_free()
+		return
 	if _guild_board != null:
 		if event.is_action_pressed("ui_cancel"):
 			_close_guild()
@@ -242,6 +254,11 @@ func _build_interface() -> void:
 	brand.custom_minimum_size.x = 174
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	masthead.add_child(brand)
+	var camp := Button.new()
+	camp.text = "Leir"
+	camp.pressed.connect(_camp)
+	masthead.add_child(camp)
+	_navigation(camp,"compass")
 	_report_button = Button.new()
 	_report_button.text = "Rapport"
 	_report_button.pressed.connect(_open_ledger.bind(false))
@@ -730,7 +747,7 @@ func _build_interface() -> void:
 	actor_content.add_child(_label("Lokal GM", 17, INK))
 	_model = LineEdit.new()
 	_model.text = "qwen3.5:4b"
-	_model.placeholder_text = "Ollama-modell"
+	_model.placeholder_text = "Modell"
 	_model.max_length = 100
 	actor_content.add_child(_model)
 	var gm_buttons := HBoxContainer.new()
@@ -753,6 +770,20 @@ func _build_interface() -> void:
 	_gm.finished.connect(_gm_finished)
 	add_child(_gm)
 	add_child(_rewards)
+	var settings := ConfigFile.new()
+	if settings.load(base_path+".gm") == OK:
+		_gm.endpoint = settings.get_value("gm","url",LocalGM.ENDPOINT)
+		_model.text = settings.get_value("gm","model",_model.text)
+		_status.text = _gm.endpoint
+
+
+func _camp() -> void:
+	if has_node("CampHub") or _generating:
+		return
+	var hub := preload("res://game/camp_hub.gd").new()
+	hub.name = "CampHub"
+	hub.game = self
+	add_child(hub)
 
 
 func _open_ledger(shop: bool, member := 0) -> void:
@@ -761,6 +792,7 @@ func _open_ledger(shop: bool, member := 0) -> void:
 	_game_ui.hide()
 	_ledger = CampLedger.new()
 	_ledger.shop = shop
+	_ledger.initial_member = member
 	_ledger.closed.connect(_close_ledger)
 	_ledger.trade_requested.connect(_trade)
 	_ledger.equipment_requested.connect(func() -> void:
@@ -947,7 +979,7 @@ func _sync_dungeon(running: bool) -> void:
 	_dive.tooltip_text = ""
 	_dive.text = "Start dungeon"
 	_description.auto_translate_mode = AUTO_TRANSLATE_MODE_INHERIT
-	_description.text = "Gruppa beholder skader i %d etapper. Etter seier eller retrett gir %d s langhvile full helse." % [route.sites.size(), Dungeons.REST_SECONDS]
+	_description.text = "Gruppa beholder skader i %d etapper. Etter seier eller retrett gir %d s langhvile full helse." % [route.sites.size(), Dungeons.rest_seconds(_profile)]
 	if plan.is_empty():
 		_title.text = "%d etapper · %s" % [route.sites.size(), route.boss]
 		var strategy := Dungeons.active_strategy(_profile)
@@ -1010,7 +1042,7 @@ func _dungeon_summary(defeated: int) -> void:
 	var wins := "1 seier" if report.clears == 1 else "%d seire" % report.clears
 	var retreats := "1 retrett" if report.retreats == 1 else "%d retretter" % report.retreats
 	_tally.text = wins + "    ·    " + retreats
-	var strategy := Dungeons.active_strategy(_profile)
+	var strategy := Dungeons.stage_strategy(_profile)
 	var trial: String = strategy.trial
 	if trial != "normal":
 		goal += " · " + Options.Mastery.TRIALS[trial]
@@ -1056,7 +1088,7 @@ func _select_adventure(id: String) -> void:
 	var candidate := _profile.duplicate(true)
 	candidate.location = id
 	if _commit(candidate):
-		_status.text = "Ollama · 127.0.0.1:11434"
+		_status.text = _gm.endpoint
 		_set_log_visible(false)
 	_sync_profile()
 	_tick()
@@ -1328,8 +1360,10 @@ func _commit(candidate: Dictionary) -> bool:
 		_status.text = "Lagring feilet. Spillet beholder sist lagrede fremdrift."
 		return false
 	_profile = candidate
+	if has_node("CampHub"):
+		$CampHub.profile_changed()
 	if _status.text.begins_with("Lagring"):
-		_status.text = "Ollama · 127.0.0.1:11434"
+		_status.text = _gm.endpoint
 	return true
 
 
@@ -1485,6 +1519,8 @@ func _tick() -> void:
 			if steps > 0 and _commit(snapshot):
 				rewards.end = Expedition.level_for(_profile.xp)
 				rewards.steps = steps
+				if rewards.end > rewards.level:
+					_sound.play("level")
 				var pending: bool = not _profile.run.is_empty() and now >= _profile.run.started_at + _profile.run.duration
 				_rewards.committed(rewards,pending)
 				if run.get("success", false) and now - float(run.started_at) - float(run.duration) < .55:
@@ -1495,7 +1531,7 @@ func _tick() -> void:
 					if not _view_controls.cinema:
 						_set_log_visible(true)
 					run = _profile.last_run
-					if was_dungeon and not _view_controls.cinema and _guild_board == null and not is_instance_valid(_book) and _character_sheet == null and _setup == null:
+					if was_dungeon and not has_node("CampHub") and not _view_controls.cinema and _guild_board == null and not is_instance_valid(_book) and _character_sheet == null and _setup == null:
 						_open_ledger(false)
 				elif now >= float(run.started_at) + float(run.duration):
 					_title.text = "Henter inn fremdrift …"

@@ -34,6 +34,10 @@ static func release() -> void:
 		_catalog = null
 
 
+static func english(source: String) -> String:
+	return str(_catalog.get_message(source)) if _catalog else English.TEXT.get(source,source)
+
+
 static func picker(parent: Control) -> OptionButton:
 	var choice := OptionButton.new()
 	choice.name = "Language"

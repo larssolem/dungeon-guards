@@ -4,6 +4,7 @@ signal closed
 signal equipment_requested
 signal trade_requested(action: String, id: String)
 
+const Challenges = preload("res://game/challenges.gd")
 const Language = preload("res://game/language.gd")
 const Art = preload("res://game/hud_art.gd")
 const Loot = preload("res://game/loot.gd")
@@ -25,6 +26,9 @@ var _stock_tab: Button
 var _buy_tab: Button
 var _buying := false
 var _filter := ""
+var _search: LineEdit
+var _compare: OptionButton
+var initial_member := 0
 var _sort_filter := "rare"
 var _sort_action := "keep"
 var _profile: Dictionary
@@ -56,6 +60,17 @@ func _ready() -> void:
 		_stock_tab = _button(tabs, "Beholdning", _switch.bind(false))
 		_buy_tab = _button(tabs, "Kjøp magisk utstyr", _switch.bind(true))
 		var gear := _button(tabs, "Utstyr", func() -> void: equipment_requested.emit())
+		_search = LineEdit.new()
+		_search.placeholder_text = "Søk etter navn, plass eller effekt"
+		_search.clear_button_enabled = true
+		_search.size_flags_horizontal = SIZE_EXPAND_FILL
+		_search.text_changed.connect(func(_value): refresh(_profile))
+		tabs.add_child(_search)
+		_compare = OptionButton.new()
+		_compare.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+		_compare.tooltip_text = tr("Sammenlign med utstyr på")
+		_compare.item_selected.connect(func(_index): refresh(_profile))
+		tabs.add_child(_compare)
 		gear.icon = Art.icon("chest", 18)
 		_stock_tab.icon = Art.icon("chest", 20)
 		_buy_tab.icon = Art.icon("ring", 20)
@@ -84,6 +99,12 @@ func refresh(profile: Dictionary, notice := "") -> void:
 		_body.remove_child(child)
 		child.queue_free()
 	if shop:
+		var index := _compare.selected if _compare.selected >= 0 else initial_member
+		_compare.clear()
+		for member in profile.party:
+			_compare.add_item(member.name)
+		if not profile.party.is_empty():
+			_compare.select(clampi(index,0,profile.party.size()-1))
 		Art.tab(_stock_tab, not _buying)
 		Art.tab(_buy_tab, _buying)
 		_notice.text = "Velg «Utstyr» for å ta på eller bytte gjenstander. Utstyr i bruk eller reservert for neste runde kan ikke selges."
@@ -97,17 +118,52 @@ func refresh(profile: Dictionary, notice := "") -> void:
 		_notice.text = notice
 
 
+func _matches(id: String) -> bool:
+	var query := _search.text.strip_edges()
+	if query.is_empty():
+		return true
+	var parts := [Loot.title(id)]
+	if Loot.ITEMS.has(id):
+		var item: Dictionary = Loot.ITEMS[id]
+		parts.append_array([Loot.SLOTS[item.slot],item.effect])
+	for part in parts:
+		if part.findn(query) >= 0 or Language.english(part).findn(query) >= 0:
+			return true
+	return false
+
+
+func _comparison(id: String) -> void:
+	if _compare.selected < 0 or not Loot.ITEMS.has(id):
+		return
+	var person: Dictionary = _profile.party[_compare.selected]
+	var equipped: String = person.get(Loot.ITEMS[id].slot,"")
+	if equipped == id:
+		return
+	var row := _row(_body)
+	_description(row,Loot.title(id),Loot.ITEMS[id].effect)
+	_label(row,"↔",19,GOLD)
+	_description(row,"Utstyrt · "+(Loot.title(equipped) if Loot.ITEMS.has(equipped) else "—"),Loot.ITEMS.get(equipped,{}).get("effect",""))
+
+
 func _catalog() -> void:
-	_label(_body,"Utstyrssett",19,GOLD)
+	if _search.text.strip_edges().is_empty():
+		_label(_body,"Utstyrssett",19,GOLD)
 	for key in Loot.SETS:
+		if not _search.text.strip_edges().is_empty():
+			break
 		var set_entry: Dictionary = Loot.SETS[key]
 		var parts := PackedStringArray()
 		for part in set_entry.parts:
 			parts.append(Loot.title(part))
 		var info := _label(_body,"%s · %s\n2 · %s    3 · %s" % [set_entry.title,", ".join(parts),set_entry.pair,set_entry.full],14,MUTED)
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label(_body, "Verksted", 19, GOLD)
+	var found := false
 	for id in Loot.CRAFTS:
+		if not _matches(id):
+			continue
+		if not found:
+			_label(_body, "Verksted", 19, GOLD)
+			found = true
 		if id == Loot.DEEP.keys()[0]:
 			_label(_body,"Dybdesett",19,GOLD)
 			_label(_body,"Dybdeskår kommer fra bosser på dybde 1–12 og demontering av sjeldent eller episk utstyr.",14,MUTED).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -126,15 +182,19 @@ func _catalog() -> void:
 		_label(row, " · ".join(cost), 14, MUTED)
 		var craft := _button(row, "Lag · %d gull" % Loot.craft_price(id), _trade.bind("craft", id))
 		craft.disabled = not Loot.can_craft(_profile, id)
+		_comparison(id)
 	for slot: String in Loot.SLOTS:
 		if Loot.Heir.SLOTS.has(slot) or Loot.MATERIALS.has(slot) or slot in ["belt","bracer","charm"]:
 			continue
-		_label(_body, Loot.SLOTS[slot], 19, GOLD)
-		var row := _row(_body)
+		var row: HBoxContainer
 		for id: String in Loot.ITEMS:
 			var item: Dictionary = Loot.ITEMS[id]
-			if item.slot != slot or Loot.CRAFTS.has(id):
+			if item.slot != slot or Loot.CRAFTS.has(id) or not _matches(id):
 				continue
+			if row == null:
+				_label(_body, Loot.SLOTS[slot], 19, GOLD)
+				row = _row(_body)
+				found = true
 			var panel := PanelContainer.new()
 			panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var style := StyleBoxFlat.new()
@@ -161,6 +221,9 @@ func _catalog() -> void:
 			var buy := _button(foot, "Kjøp · %d gull" % item.price, _trade.bind("buy", id))
 			buy.icon = Art.icon("coin", 17)
 			buy.disabled = _profile.gold < item.price
+			_comparison(id)
+	if not found:
+		_label(_body,"Ingen treff",15,MUTED)
 
 
 func _item_color(id: String) -> Color:
@@ -176,17 +239,23 @@ func _stock() -> void:
 	var caption := _label(header, "Handelsvarer", 20, GOLD)
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var total := 0
+	var goods_found := false
 	for id: String in Loot.GOODS:
+		if not _matches(id):
+			continue
 		if id == "shard":
+			goods_found = true
 			_label(_body,"Dybdeskår · %d" % _profile.stock.get(id,0),16,MINT)
 			continue
 		var count := int(_profile.stock.get(id, 0))
 		if count > 0:
+			goods_found = true
 			total += count * Loot.value(id)
 			_stock_row(id, count, "%d gull per stykk" % Loot.value(id))
 	var sell := _button(header, "Selg alle handelsvarer · %d gull" % total, _trade.bind("sell_goods", ""))
-	sell.disabled = total == 0
-	if total == 0:
+	sell.visible = _search.text.strip_edges().is_empty()
+	sell.disabled = total == 0 or not sell.visible
+	if total == 0 and sell.visible:
 		_label(_body, "Gruppa tar med handelsvarer hjem fra hver vellykket etappe.", 15, MUTED)
 	var line := _row(_body)
 	_label(line,"Magisk utstyr",20,GOLD)
@@ -207,14 +276,17 @@ func _stock() -> void:
 	var ids: Array = _profile.stock.keys().filter(func(id): return Loot.ITEMS.has(id))
 	ids.sort_custom(func(a,b): return Loot.ITEMS[a].get("tier",0) > Loot.ITEMS[b].get("tier",0))
 	for id: String in ids:
-		if _filter != "" and Loot.ITEMS[id].slot != _filter:
+		if not _matches(id) or (_filter != "" and Loot.ITEMS[id].slot != _filter):
 			continue
 		var count := int(_profile.stock.get(id, 0))
 		if count > 0:
 			empty = false
 			var item: Dictionary = Loot.ITEMS[id]
 			_stock_row(id, count, "%s · %s" % [Loot.SLOTS[item.slot], item.effect])
-	if empty:
+			_comparison(id)
+	if empty and not goods_found and not _search.text.strip_edges().is_empty():
+		_label(_body,"Ingen treff",15,MUTED)
+	elif empty and _search.text.strip_edges().is_empty():
 		_label(_body, "Finn utstyr på tur eller kjøp det her. Bosser gir størst sjanse for magiske funn.", 15, MUTED)
 
 
@@ -322,6 +394,19 @@ func _report() -> void:
 		_label(_body, "Forrige serie · Nivå %d · %d forsøk" % [previous.level, previous.attempts], 14, MUTED)
 	if report.has("guild_result"):
 		_label(_body,report.guild_result + " · Laugsplan",17,GOLD)
+	if report.has("challenge"):
+		var code: int = report.challenge
+		var header_text := "Ukens ekspedisjon" if report.has("week") else "Ekspedisjonsutfordring"
+		_label(_body,header_text+" · "+str(code)+"   /   Personlig rekord · "+Challenges.best(_profile.records,code),18,GOLD)
+		var status := "✓ " if report.get("objective_met",false) else ("× " if report.has("objective_met") else "○ ")
+		_label(_body,status+Challenges.goal(code,route.sites.size()),16,INK)
+		if report.get("new_best",false):
+			_label(_body,"Ny personlig rekord",16,MINT)
+		if report.get("objective_met",false):
+			_label(_body,Challenges.MEDALS[code%3],16,MINT)
+		if report.get("weekly_prize",false):
+			_label(_body,"Ukeskiste åpnet · 5 dybdeskår og 1 stjernestein",16,GOLD)
+	_trends(report,current)
 	var history := Dungeons.history_text(_profile)
 	if not history.is_empty():
 		_label(_body,"Tidligere serier med samme prøve og fare · nyeste først",16,GOLD)
@@ -397,7 +482,7 @@ func _description(parent: Control, title: String, hint: String) -> void:
 	var block := VBoxContainer.new()
 	block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(block)
-	_label(block, title, 17, INK)
+	_label(block, title, 17, INK).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label(block, hint, 14, MUTED).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
@@ -439,3 +524,31 @@ func _label(parent: Control, caption: String, font_size: int, color: Color, widt
 	label.add_theme_font_size_override("font_size", font_size)
 	parent.add_child(label)
 	return label
+
+
+func _trends(report: Dictionary, current: Dictionary) -> void:
+	var rows := []
+	for entry in _profile.history:
+		if entry.key == Dungeons.history_key(report):
+			rows.push_front(entry.metrics.merged({"lineup":entry.get("lineup","")}))
+	if rows.is_empty():
+		return
+	if report.stages > 0:
+		rows.append(current.merged({"lineup":Dungeons.lineup(report)}))
+	_label(_body,"Samme prøve og fare · eldste først · egen skala per rad",16,GOLD)
+	for key in ["xp","gold","bosses","win_rate"]:
+		var line := _row(_body)
+		_label(line,PerformanceTable.FIELDS[key],14,INK,165)
+		var peak := 1.0
+		for data in rows:
+			peak = maxf(peak,data[key])
+		for data in rows:
+			var bar := ColorRect.new()
+			bar.color = MINT if data[key] >= 0 else MUTED
+			bar.custom_minimum_size = Vector2(14,2+36*maxf(0,data[key])/peak)
+			bar.size_flags_vertical = SIZE_SHRINK_END
+			bar.tooltip_text = "%.1f" % data[key] if data[key]>=0 else "—"
+			if data.get("lineup","") is String and not data.get("lineup","").is_empty():
+				bar.tooltip_text += "\n" + data.lineup
+			line.add_child(bar)
+		_label(line,"%.1f" % rows.back()[key] if rows.back()[key]>=0 else "—",14,GOLD)

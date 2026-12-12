@@ -4,6 +4,8 @@ Dungeon Guards er et spillbart idle-RPG i Godot 4. Du bygger en gruppe på innti
 
 **Visuell utvikling** · [Fire faser og sjekklister](visuell-utviklingsplan.md) · [Kontrolljournal og gjennomganger](visuell-kontroll.md)
 
+[Leir, rapportgrafer, romvalg, profilkoder og lokal GM](leir.md)
+
 **Ny spillguide** · [Gruppebygging, åpninger, bossfunn og prestisje](kampvalg.md) · [Tester og målinger](kontrollrunde.md)
 
 [Kom i gang med dungeons, figurbygging og butikk](poc.md) · [Evner, teknikker og formler](abilities.md) · [Nivåplan, reaksjoner og nye dungeon-prøver](nivaplan.md) · [Biklasser og resonans](biklasser.md) · [Skald, alkymist og forbannelser](laug.md) · [Prestisje, sett og magiske skoler](prestisje.md) · [Krigsråd, målvalg og graveringer](krigsraad.md) · [Glødborgen og avansert taktikk](glodborgen.md) · [Laugsplan, klasseevner, dybde og oppsettsøk](laugsplan.md)

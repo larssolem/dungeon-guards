@@ -98,8 +98,12 @@ static var SETS := Heir.sets({
 const ORIGINALS := {"prism":"mirror_ring","hourglass":"vow","relay":"sprout"}
 
 
+static func set_piece(id: String) -> String:
+	return ITEMS.get(id,{}).get("base",ORIGINALS.get(id,id))
+
+
 static func set_id(id: String) -> String:
-	var base: String = ITEMS.get(id,{}).get("base",ORIGINALS.get(id,id))
+	var base := set_piece(id)
 	for key in SETS:
 		if SETS[key].parts.has(base):
 			return key

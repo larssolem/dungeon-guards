@@ -17,12 +17,16 @@ Choose an empty party slot, preview a preset hero from any of the 17 classes, th
 
 [Spillguide på norsk](docs/README.md) · [Party tactics](docs/kampvalg.md) · [Test procedures](docs/visuell-kontroll.md)
 
+Open **Camp** from the main screen or party builder for the quick guide, guild hall, infirmary, collection and local GM. **Camp → Challenges** offers a weekly expedition, replayable challenge codes and personal bests. Earn badges for bonus objectives and one weekly chest per profile. The expedition rotates on Monday at 00:00 UTC. **Profiles and codes** provides three save slots, text backups and shareable party builds. Back up Web saves before clearing browser data. See the [camp guide](docs/leir.md) for costs, room rules and local API formats.
+
 ## Development
 
 - [game](game) contains the scenes, simulation, interface and shaders.
 - [art](art) contains runtime assets and the [Blender build scripts](art/source). Generated Blender working files are local. The exported models are included, so Blender is optional.
 - [tests](tests) contains standalone Godot test scripts. After importing, try `godot --headless --script tests/smoke.gd`.
 - [tools](tools) contains simulation trials, visual fixtures and the music generator.
+
+After importing, run `bash tools/verify.sh` for isolated tests, script checks, a startup check and 600 balance trials. The [Godot workflow](.github/workflows/godot.yml) runs the same checks on pushes and pull requests. The single-threaded Web preset enables PWA support.
 
 ## Credits and licensing
 

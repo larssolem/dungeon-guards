@@ -35,11 +35,11 @@ I verkstedet koster belter, armbånd og talismaner 8 skår, 2 stjernesteiner, 5 
 
 ## Hva skjer når spillet er lukket?
 
-Laugsplanen tar en kopi av oppsettene ved start. Hovedgruppa utfører ett oppdrag om gangen. Siste gruppe beholdes. Planen sjekker målene ved start, etter etapper og etter hvile. Oppfylte lager-, gull- og nivåmål kan hoppes over. Bytte mellom oppdrag tar 45 sekunder og inngår i laugets tid. Et funnmål teller nye funn, også varianter av den valgte delen. Et produksjonsmål teller deler som verkstedet lager for dette oppdraget med tilgjengelig gull og materialer.
+Laugsplanen tar en kopi av oppsettene ved start. Hovedgruppa utfører ett oppdrag om gangen. Siste gruppe beholdes. Planen sjekker målene ved start, etter etapper og etter hvile. Oppfylte lager-, gull- og nivåmål kan hoppes over. Bytte mellom oppdrag tar 30–45 sekunder avhengig av [sykestua](leir.md) og inngår i laugets tid. Et funnmål teller nye funn, også varianter av den valgte delen. Et produksjonsmål teller deler som verkstedet lager for dette oppdraget med tilgjengelig gull og materialer.
 
 Sett en forsøksgrense på sjeldne funn. Hvis grensen nås eller utstyr mangler, avsluttes planen. Sluttrapporten viser hvor langt gruppa kom. Velg Glødborgen for funn fra denne prøven. Velg dybde 1 eller høyere for å samle flere dybdeskår fra bosser.
 
-Inntil to arbeidslag bruker ferdighetene fra ulike lagrede oppsett uten magisk utstyr eller segl. Hvert tredje simulerte minutt gir én vare og én ekstra ved vellykket ferdighetsprøve. Varene bokføres når en etappe eller hvile avsluttes. Arbeidslagene får ingen egen XP. Ferdighetene og vanskelighetsgraden følger gruppas nivå.
+Inntil to arbeidslag (tre med laugshall) bruker ferdighetene fra ulike lagrede oppsett uten magisk utstyr eller segl. Hvert tredje simulerte minutt gir én vare og én ekstra ved vellykket ferdighetsprøve. Varene bokføres når en etappe eller hvile avsluttes. Arbeidslagene får ingen egen XP. Ferdighetene og vanskelighetsgraden følger gruppas nivå.
 
 ## Slik tolker du søket
 

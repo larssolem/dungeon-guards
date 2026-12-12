@@ -151,3 +151,13 @@ Kopier raden per kontroll. Ett bevis kan dekke flere oppgaver hvis posten angir 
 - [ ] Sluttkontrollen i hovedplanen er gjennomført og beskrevet nedenfor.
 
 **Beslutning** · Ikke vurdert. Fyll inn dato, kodeversjon, kontrollør, måleresultater, eventuelle begrensninger og lenke til samlede bevis.
+
+## Tilleggskontroll av leir og portretter · 12.12.2026
+
+Skriptavtrykk `86f8d96aa1826d7cd847b164571523732d57f0edc178ab8f329679a53dc65821`. Alle 30 testskript og 109 skriptkontroller besto i isolerte datamapper. Oppstart med 30 bilder, de 600 bossforsøkene og grafikkprøven med Dummy-lyd var uten feil eller advarsler. [Kontrollskriptet](../tools/verify.sh) dekker den hodeløse delen. Se [måleresultatene](kontrollrunde.md).
+
+Nye klasser og opphav bruker poserte 3D-portretter i gruppelista. Originalfigurene beholder de malte portrettene. Ved 1200 × 800 ble gruppa med trollmann, druide, barbar og åndemaner, leirbygningene og butikken kontrollert. Navnet i butikkvelgeren ble feiloversatt og er nå unntatt oversettelse. Den midlertidige bildeprøven avsluttet først før lydavspilleren frigjorde ressursene. Etter en kort ventetid ved avslutning var loggen ren. Lokale bevis ligger i `build/visual-review/camp/`. Denne prøven dekker et utvalg av figurene.
+
+## Utfordringsmeny · 12.12.2026
+
+Skriptavtrykk `1fa287877f656c2a617d72da0637ac51b311cf114963dc88273dae54f15823fb`. Alle 30 tester, 110 skriptkontroller og oppstart i 30 bilder besto uten feil eller advarsler. De 600 bossforsøkene ga identisk utskrift med referansen. Lokale logger og bilder fra kontrollen ved 1200 × 800 ligger i `build/visual-review/weekly/`. Etter bildeprøven ble tidsgrensen formatert som minutter og sekunder. Se [kontrollrapporten](kontrollrunde.md) for ukeskiftet.

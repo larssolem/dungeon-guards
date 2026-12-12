@@ -243,6 +243,9 @@ static func strategy(value: Dictionary) -> Dictionary:
 		"retreat":clampi(value.retreat, 0, 99) if value.get("retreat") is int else 0}
 
 
+	for field in ["shrine","trap"]:
+		if value.get(field) is int and value[field] > 0:
+			plan[field] = mini(value[field],100)
 	if Discipline.CHAINS.has(value.get("chain")) and value.chain != "":
 		plan.chain = value.chain
 	for key in ["crisis","spending","depth"]:

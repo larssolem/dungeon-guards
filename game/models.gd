@@ -114,6 +114,7 @@ static func instance(key: String, model_scale := 1.0, origin := "", person := {}
 			_party_scenes[path] = load(path)
 		var adventurer: Node3D = _party_scenes[path].instantiate()
 		_bind_skins(adventurer)
+		_regalia(adventurer,key,origin)
 		equip(adventurer,key,person)
 		adventurer.scale = Vector3.ONE * model_scale
 		adventurer.set_meta("ancestry",origin if Characters.ORIGINS.has(origin) else lineage)
@@ -211,3 +212,60 @@ static func _variant(model: Node3D, foe: Dictionary) -> void:
 				tip.height = .155 if foe.trait != "punish" else .209
 		piece.material_override = material
 		anchor.add_child(piece)
+
+
+# Class enamel, number of points, spread and height. Bone attachments follow
+# the same idle, attack and fall poses as the underlying shared rig.
+const CRESTS := {
+	"barbarian":["ca5936",2,1.02,.21], "druid":["65bf76",6,.98,.15],
+	"paladin":["ffcd58",5,.65,.13], "monk":["ed8848",1,0.,.075],
+	"necromancer":["b397df",3,.94,.21], "sorcerer":["7cbcff",4,.48,.18],
+	"inquisitor":["b72e50",3,.36,.135], "inventor":["dc9756",7,1.24,.08],
+	"medium":["7fe2cd",5,1.45,.095],
+}
+const KIN := ["98ddf5","2fa7af","dc945b","d4c762","9678d4","b2c6ce","528ad9"]
+
+
+static func _regalia(model: Node3D, key: String, origin: String) -> void:
+	var kin := origin.begins_with("kin") and Characters.ORIGINS.has(origin)
+	if not CRESTS.has(key) and not kin:
+		return
+	var rig := model.find_children("*","Skeleton3D",true,false).front() as Skeleton3D
+	if not rig:
+		return
+	var anchor := BoneAttachment3D.new()
+	anchor.name = "Regalia"
+	rig.add_child(anchor)
+	anchor.bone_name = "head"
+	var crest: Array = CRESTS.get(key,["dab978",0,0.,0.])
+	var enamel := StandardMaterial3D.new()
+	enamel.albedo_color = Color(crest[0])
+	enamel.metallic = .35
+	enamel.emission_enabled = true
+	enamel.emission = enamel.albedo_color
+	enamel.emission_energy_multiplier = .24
+	for i in crest[1]:
+		var angle: float = (2.*i/maxi(1,crest[1]-1)-1.)*crest[2]
+		var point := MeshInstance3D.new()
+		var cone := CylinderMesh.new()
+		cone.height = crest[3]
+		cone.bottom_radius = .047
+		cone.top_radius = .014 if key == "inventor" else 0.
+		cone.radial_segments = 5
+		point.mesh = cone
+		point.material_override = enamel
+		point.rotation.z = angle
+		point.position = Vector3(0,.158,0) + point.transform.basis.y*(.136+cone.height*.34)
+		anchor.add_child(point)
+	if kin:
+		var index := int(origin.trim_prefix("kin"))
+		var stone := StandardMaterial3D.new()
+		stone.albedo_color = Color(KIN[index])
+		for side in [-1,1]:
+			var gem := MeshInstance3D.new()
+			var jewel := PrismMesh.new()
+			jewel.size = Vector3(.045,.054+.008*index,.045)
+			gem.mesh = jewel
+			gem.position = Vector3(.126*side,.105,.035)
+			gem.material_override = stone
+			anchor.add_child(gem)

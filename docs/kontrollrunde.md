@@ -105,3 +105,23 @@ godot --headless --script tools/plan_trials.gd -- 20
 ## Avgrensninger
 
 Testene bruker Godot uten grafikkvindu. Kontroller av menyer og språk dekker utvalgte tekster, valg og bredder. Det er ikke gjennomført en manuell gjennomspilling på alle skjermstørrelser. Nye klasser og opphav gjenbruker eksisterende portretter og modeller. Tallene teller katalogoppføringer, inkludert styrkegrader og kombinasjoner av felles effekter. Forsøkene kan gjentas, men 20 kart per serie og én hovedgruppe er for lite til å fastslå sluttbalansen eller rangere spilleropplevelsen mot andre rollespill.
+
+## Leir og morgenrapport · 12.12.2026
+
+Godot 4.7.2. [Leirtesten](../tests/camp.gd) prøver den gamle profilstrukturen uten bygninger, tre arbeidslag i en lagret kø, kodeimport med pågående tur, avkortet kode, priser og maksnivåer. Den sammenligner hele profiler etter ett frøforsøk og etter fem vanlige forsøk med romvalg og sykestue, først én tidsfrist om gangen og så i én stor beregning. Begge sammenligninger besto. Etter endring av historikken avdekket strategitesten at klassenavn hadde havnet blant måltallene. De lagres nå på historikkraden. Testen besto uendret.
+
+Åttetimersprøven ga 58 bosser, 59 bytterull og 310 malm. Alle 30 måleradene fra 600 bossforsøk var byte for byte like den lagrede referansen fra fase 2–4. Glødborgen fikk 177 av 200 seire, Stormspire 28 av 200 og Gravklokke 48 av 200.
+
+Lokale GM-formater ble testet med konstruerte svar. Faktiske språkmodeller, GitHub-hostet kjøring, nettleserens utklippstavle og installasjon av eksportert PWA inngikk ikke i prøven.
+
+## Ukens ekspedisjon
+
+[Leirtesten](../tests/camp.gd) starter kode 512796 ett sekund før mandag kl. 00.00 UTC. Etter lagring og ny innlasting sammenlignes et samlet oppgjør med ett steg per etappe. Begge ga identisk profil og ukeskisten for avreiseuka. Et nytt forsøk med samme kode etter ukeskiftet behandles som en vanlig ekspedisjonsutfordring.
+
+Prøvene dekker også kodegrensene, avbrudd, en forbedret rekord, et langsommere forsøk, gjentatt oppgjør, gjenoppliving etter fall og de eksakte grensene for HP og tid. Menyen ble kontrollert i Godot ved 1200 × 800 på bokmål og engelsk, og den manuelle startknappen startet kode 9181.
+
+## Regresjonskontroll etter kodegjennomgang
+
+[Leirtesten](../tests/camp.gd) starter kode 9181 fra dybde 1 uten forbannelser. Utfordringen bruker dybde 3 og Blodjakt. Bare felleregelen endres i utkastet. Etter oppgjøret er den nye regelen aktiv, og dybde 1 uten forbannelser er bevart. Byggkoden underveis har den vanlige planen.
+
+Testen dekker også omsmidde og legendariske settdeler, oppdatering av bygninger ved hjemkomst, bevaring av innlimt tekst, søk på tvers av språk og lasting uten magisk utstyr. En separat prøve med 988 lagrede oppsett ga 16 478 454 tegn med det gamle formatet og 183 190 tegn med komprimering. Begge kodene kunne importeres. De 23 WAV-filene ble gjenskapt i en midlertidig mappe og sammenlignet byte for byte med filene i spillet.

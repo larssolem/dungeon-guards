@@ -1983,6 +1983,43 @@ static func _damage(rng: RandomNumberGenerator, degree: int, die: int, bonus: in
 
 # Sector movement uses the same polylines as the 3D scene. Encounter helpers
 # produce local timelines, which are appended at the actual room of the fight.
+# The room roll is independent of combat dice and never reads the wall clock.
+static func shrine(events: Array[Dictionary], hp: Array[int], maximum: Array[int], threshold: int, room_seed: int) -> int:
+	if threshold <= 0:
+		return 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = room_seed ^ 0x51A8
+	if rng.randi_range(0,2) != 0:
+		return 0
+	if _total_hp(hp)*100 > threshold*_total_hp(maximum):
+		_add(events,"crossing","Helligdom · 5 gull ved seier",hp)
+		return 5
+	for i in hp.size():
+		if hp[i] > 0:
+			hp[i] = mini(maximum[i],hp[i]+5)
+	_add(events,"crossing","Helligdom · levende får tilbake opptil 5 HP",hp)
+	events.back().cue = "treatment"
+	return 0
+
+
+static func trap(events: Array[Dictionary], hp: Array[int], maximum: Array[int], threshold: int, room_seed: int) -> int:
+	if threshold <= 0:
+		return 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = room_seed ^ 0x51A8
+	if rng.randi_range(0,2) != 1:
+		return 0
+	if _total_hp(hp)*100 <= threshold*_total_hp(maximum):
+		_add(events,"crossing","Felle · gruppa går utenom",hp)
+		return 0
+	for i in hp.size():
+		if hp[i] > 0:
+			hp[i] = maxi(1,hp[i]-3)
+	_add(events,"crossing","Felle · opptil 3 skade per figur og 12 gull ved seier",hp)
+	events.back().cue = "hazard"
+	return 12
+
+
 static func _explore(floor_data: Dictionary, party: Array, sheets: Array[Dictionary], hp: Array[int],
 		maximum: Array[int], tactic: String, level: int, seed_value: int, started_at: float,
 		location: String, rng: RandomNumberGenerator) -> Dictionary:
@@ -2139,6 +2176,9 @@ static func _explore(floor_data: Dictionary, party: Array, sheets: Array[Diction
 				encounter.back().cue = "skill"
 				encounter.back().skill = region.skill
 				encounter.back().skill_success = bypass
+			if mission.is_empty():
+				treasure += shrine(encounter,hp,maximum,strategy.get("shrine",0),seed_value)
+				treasure += trap(encounter,hp,maximum,strategy.get("trap",0),seed_value)
 		elif region.packs.has(room):
 			var enemies: Array[Dictionary] = []
 			var names := PackedStringArray()

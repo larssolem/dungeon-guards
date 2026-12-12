@@ -173,6 +173,12 @@ func _combat() -> void:
 	if Tactics.CLASS_ACTIONS.has(actor.build):
 		_note(_body, "Bruker ett angrep. Uten regel eller valgt manøver prioriteres heling ved halv HP, ellers støtte i første runde. Velg Dobbeltangrep som siste regel for å spare resten.")
 	_note(_body,"Kombiner parenteser ovenfra. Ikke snur ett vilkår. Forrige kampregel og rotasjon starter på nytt i hver kamp.")
+	if actor.rules.is_empty():
+		var samples := _row(_body)
+		_button(samples,"Mal · beskytt fronten",_template.bind(actor,"cover"))
+		_button(samples,"Mal · avslutt med kraftslag",_template.bind(actor,"heavy"))
+		if actions.has("arc_flash"):
+			_button(samples,"Mal · Våt og Lynspyd",_template.bind(actor,"arc_flash"))
 	_rules(actor.rules, actions, false)
 	var profile_box := _card()
 	var profile_bar := _row(profile_box)
@@ -256,7 +262,20 @@ func _combat() -> void:
 		_note(_body, "Én reaksjon per runde. Samme reaksjon fra klassevei og talent gir én ekstra. Tom liste gir automatisk bruk. Med regler spares reaksjonen uten treff. Valg i planen aktiveres når du når nivået.")
 		if not actor.has("reactions"):
 			actor.reactions = []
+		if reactions.has("interrupt") and actor.reactions.is_empty():
+			_button(_body,"Mal · avbryt bossen",func():
+				actor.reactions = [{"scope":"boss","when":"always","limit":1,"action":"interrupt"}]
+				_refresh())
 		_rules(actor.reactions, reactions, false, true)
+
+
+func _template(actor: Dictionary, action: String) -> void:
+	var condition: String = {"cover":"front","heavy":"foe","arc_flash":"wet"}[action]
+	if action == "arc_flash":
+		actor.targeting = "wet"
+	actor.rules = [{"scope":"any","when":condition,"limit":60 if action=="cover" else 30,"action":action},
+		{"scope":"any","when":"always","limit":1,"action":"double"}]
+	_refresh()
 
 
 func _opener(actor: Dictionary, lightning: bool) -> void:
@@ -288,6 +307,14 @@ func _group() -> void:
 	_label(row, "Mål i fiendeflokker")
 	_menu(row, Tactics.FOCUS, plan.focus, func(id): plan.focus = id)
 	_note(_body,"Farlige evner prioriterer Bryt rytmen, Forbannelse, Gjennomtrenging og Blodspor. Leder først gjelder i Krigsråd.")
+	var shrine := _row(_card())
+	_label(shrine,"Helligdom · velg heling ved gruppehelse ≤")
+	_number(shrine,plan.get("shrine",0),0,100,"%",func(n): plan.shrine = n)
+	_label(shrine,"Ellers gull ved seier · 0 slår av")
+	var chest := _row(_card())
+	_label(chest,"Felle · åpne kista ved gruppehelse over")
+	_number(chest,plan.get("trap",0),0,100,"%",func(n): plan.trap = n)
+	_label(chest,"0 slår av · 3 HP per levende figur for 12 gull ved seier")
 	var cooperation := _card()
 	var link := _row(cooperation)
 	_label(link,"Tre figurer i samme runde")
@@ -639,6 +666,7 @@ func _library() -> void:
 			check.toggled.connect(_assign_gear.bind(id,destination))
 			assignment.add_child(check)
 		if not valid:
+			_button(block,"Hent uten magisk utstyr og segl",_load_preset.bind(id,true))
 			var missing := PackedStringArray()
 			for item in Loot.ITEMS:
 				var count := -Loot.available(stock, entry.party, item)
@@ -721,13 +749,18 @@ func _load_equipment(id: String) -> void:
 	_message.text = "Magisk utstyr og graveringer hentet etter plass i gruppa."
 
 
-func _load_preset(id: Variant) -> void:
+func _load_preset(id: Variant, without_gear := false) -> void:
 	var entry: Dictionary = Examples.entry(id) if id is int else presets[id]
-	if not _fits(entry.party):
+	var draft: Array = entry.party.duplicate(true)
+	if without_gear:
+		for hero in draft:
+			for slot in Loot.SLOTS.keys() + ["engraving","sigil_a","sigil_b"]:
+				hero.erase(slot)
+	if not _fits(draft):
 		return
 	_results.clear()
 	_test_trial = ""
-	party = entry.party.duplicate(true)
+	party = draft
 	plan = entry.plan.duplicate(true)
 	member = 0
 	_switch(0)

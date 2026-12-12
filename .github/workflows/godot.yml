@@ -1,0 +1,22 @@
+name: Godot
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot
+        run: |
+          version=4.7.2-stable
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/$version/Godot_v${version}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip /tmp/godot.zip -d /tmp/godot
+          sudo install "/tmp/godot/Godot_v${version}_linux.x86_64" /usr/local/bin/godot
+      - name: Import resources
+        run: |
+          godot --headless --import 2>&1 | tee /tmp/import.log
+          ! grep -E 'ERROR|WARNING|FAILED' /tmp/import.log
+        shell: bash
+      - run: bash tools/verify.sh

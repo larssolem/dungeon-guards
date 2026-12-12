@@ -1,5 +1,7 @@
 extends Node
 
+signal camp_requested
+
 const Frontier = preload("res://game/frontier.gd")
 
 const Art = preload("res://game/hud_art.gd")
@@ -8,9 +10,10 @@ const SCORES := {"deep":"Under fjellet", "wild":"Mellom løv", "keep":"Den siste
 const SETTINGS := {"crystal":"deep", "chalk":"deep", "basalt":"forge", "marsh":"mist", "raven":"mist",
 	"pine":"wild", "autumn":"wild", "inn":"hearth", "mill":"hearth", "tower":"keep"}
 var _track: Label
-const SOUNDS := ["arrow", "bolt", "cast", "combo", "fire", "frost", "guard", "heal",
+const SOUNDS := ["critical","block","immune","fall","revive","click","level","wind","embers","arrow", "bolt", "cast", "combo", "fire", "frost", "guard", "heal",
 	"loot", "rest", "strike", "swing", "victory", "ward"]
 
+var _ambient := AudioStreamPlayer.new()
 var _music := {}
 var _cues := {}
 var _selected := ""
@@ -44,6 +47,7 @@ func configure(path: String) -> void:
 		_fades[key] = 0.0
 	for key in SOUNDS:
 		_cues[key] = load("res://art/audio/%s.wav" % key)
+	add_child(_ambient)
 	for i in range(6):
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
@@ -69,6 +73,14 @@ func select(area: String, resting: bool) -> void:
 	if area == _selected and resting == _resting:
 		return
 	_resting = resting
+	var bed: AudioStreamWAV = _cues["embers" if resting or area == "hearth" else "wind"]
+	if _ambient.stream != bed:
+		bed.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		bed.loop_end = roundi(bed.get_length()*bed.mix_rate)
+		_ambient.volume_linear = gain("effects") * .052
+		_ambient.stream = bed
+		if DisplayServer.get_name() != "headless":
+			_ambient.play()
 	set_process(true)
 	if area == _selected:
 		return
@@ -81,6 +93,7 @@ func select(area: String, resting: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	_ambient.volume_linear = gain("effects") * .052
 	var fading := false
 	for key in _music:
 		var player: AudioStreamPlayer = _music[key]
@@ -121,6 +134,10 @@ func event(run: Dictionary, index: int, age: float, build: String) -> void:
 	if age < 0 or age > .32:
 		return
 	var current: Dictionary = run.events[index]
+	var prior: Array = run.events[index-1].get("party_hp",[]) if index else []
+	var accent := accent_for(current,prior)
+	if accent != "":
+		play(accent)
 	var cue: String = current.get("cue", "")
 	var rune: String = current.get("rune", "")
 	var pitch := .96 + .035 * (index % 4)
@@ -153,6 +170,20 @@ func event(run: Dictionary, index: int, age: float, build: String) -> void:
 		play("strike" if current.get("damage", 0) else "guard")
 	elif cue == "open":
 		play("guard", 1.25)
+
+
+static func accent_for(event: Dictionary, prior: Array) -> String:
+	var hp: Array = event.get("party_hp",[])
+	for i in mini(hp.size(),prior.size()):
+		if prior[i] > 0 and hp[i] <= 0:
+			return "fall"
+		if prior[i] <= 0 and hp[i] > 0:
+			return "revive"
+	if event.get("immune",false):
+		return "immune"
+	if event.get("blocked",0) > 0:
+		return "block"
+	return "critical" if event.get("critical",false) else ""
 
 
 func _impact(key: String, sound: String, pitch: float) -> void:
@@ -189,6 +220,10 @@ func _update_buttons() -> void:
 
 
 func _input(event_input: InputEvent) -> void:
+	if event_input is InputEventMouseButton and event_input.pressed and event_input.button_index == MOUSE_BUTTON_LEFT:
+		var hovered := get_viewport().gui_get_hovered_control()
+		if hovered is BaseButton and not hovered.disabled:
+			play("click")
 	if event_input is InputEventKey and event_input.keycode == KEY_F10 and event_input.pressed and not event_input.echo:
 		get_viewport().set_input_as_handled()
 		_show_mixer()
@@ -239,6 +274,12 @@ func _build_mixer() -> void:
 	preview.text = "Prøv lyd"
 	preview.pressed.connect(play.bind("loot"))
 	actions.add_child(preview)
+	var camp := Button.new()
+	camp.text = "Leir"
+	camp.pressed.connect(func():
+		_dialog.hide()
+		camp_requested.emit())
+	actions.add_child(camp)
 	actions.add_spacer(false)
 	var close := Button.new()
 	close.text = "Lukk"

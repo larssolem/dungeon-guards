@@ -143,7 +143,27 @@ def sounds():
         effect(name, buf[:start+RATE])
 
 
+def camp_sounds():
+    noise = np.random.default_rng(729)
+    t = time(.65)
+    effect("critical", voice("drum", 135, .65) + np.sin(TAU*1230*t)*np.exp(-8*t))
+    effect("block", sum(np.sin(TAU*f*t) for f in [440, 910, 1540])*np.exp(-13*t))
+    effect("immune", np.sin(TAU*(680*t+340*t*t))*np.exp(-6*t))
+    effect("fall", np.sin(TAU*(195*t-125*t*t))*np.exp(-4*t) + voice("drum", 68, .65))
+    effect("revive", np.sin(TAU*(330*t+260*t*t))*np.sin(np.pi*t/.65)**2)
+    effect("click", voice("pluck", 615, .26)*np.exp(-52*time(.26)))
+    effect("level", sum(np.roll(voice("pluck", f, .9)*np.exp(-5*time(.9)), i*3900)
+                        for i,f in enumerate([440,554,659,880])))
+    t = time(8)
+    wind = np.convolve(noise.normal(size=len(t)), np.hanning(260)/10, mode="same")
+    effect("wind", wind*(.6+.2*np.sin(TAU*t/4)+.2*np.cos(TAU*t/8)))
+    effect("embers", wind*.45 + noise.normal(size=len(t))*noise.random(len(t))**320)
+
+
 if __name__ == "__main__":
+    camp_sounds()
+    # Keep the original effects and score independent of the new percussion.
+    rng = np.random.default_rng(81723)
     sounds()
     score("deep", 64, 38, [0,0,-2,-2,-5,-5,-2,0], [
         [(0,12,4)],[(1.5,7,3),(3,10,2)],[(0,5,4)],[(2,3,2),(3,5,3)],

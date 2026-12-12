@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Challenges = preload("res://game/challenges.gd")
 const Guild = preload("res://game/guild_plan.gd")
 const Expedition = preload("res://game/expedition.gd")
 const Locations = preload("res://game/locations.gd")
@@ -67,7 +68,20 @@ static func _dispatch(profile: Dictionary, seed_value: int, now: float) -> void:
 	Guild.finish(profile,"Laugsplan fullført")
 
 
-static func start(profile: Dictionary, id: String, rounds: int, target: int, seed_value: int, now: float) -> bool:
+static func challenge_rules(code: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = code
+	return {"id":ROUTES.keys()[rng.randi_range(0,2)], "depth":rng.randi_range(2,6),
+		"curse":Tactics.CURSES.keys()[rng.randi_range(0,Tactics.CURSES.size()-1)]}
+
+
+static func challenge(profile: Dictionary, code: int, now: float) -> bool:
+	if code < 1 or code > 999999 or (Expedition.level_for(profile.xp) < 20 and profile.get("prestige",0) == 0):
+		return false
+	return start(profile,challenge_rules(code).id,1,0,code,now,true)
+
+
+static func start(profile: Dictionary, id: String, rounds: int, target: int, seed_value: int, now: float, seeded := false) -> bool:
 	var level := Expedition.level_for(profile.xp)
 	if not ROUTES.has(id) or not profile.run.is_empty() or profile.party.is_empty() or rounds < 0:
 		return false
@@ -89,13 +103,17 @@ static func start(profile: Dictionary, id: String, rounds: int, target: int, see
 			profile.previous.erase(profile.previous.keys()[0])
 		if not profile.has("history"):
 			profile.history = []
-		profile.history.push_front({"key":key,"metrics":entry})
+		profile.history.push_front({"key":key,"metrics":entry,"lineup":lineup(profile.report)})
 		profile.history.resize(mini(24,profile.history.size()))
 	profile.dungeon = {"id":id, "stage":0, "rounds":rounds, "target":target, "seed":seed_value, "stop":false}
-	var strategy := active_strategy(profile)
+	if seeded:
+		profile.dungeon.challenge = seed_value
+	var strategy := stage_strategy(profile)
 	profile.report = {"prestige":profile.get("prestige",0), "id":id, "depth":strategy.get("depth",0), "trial":strategy.trial, "curses":strategy.curses, "clears":0, "retreats":0, "stages":0, "xp":0, "gold":0, "level":level,
 		"end_level":level, "loot":{}, "sigils":[], "members":[], "failed":{}, "seconds":0, "rest_seconds":0, "attempt_seconds":0,
 		"completed_seconds":0, "planned":0, "opponents":{}, "reason":""}
+	if seeded:
+		Challenges.begin(profile.report,seed_value,now)
 	if not equipment.is_empty():
 		profile.report.outfit = equipment
 	_register_party(profile)
@@ -140,10 +158,18 @@ static func _register_party(profile: Dictionary) -> void:
 	profile.report.indices = indices
 
 
+# The workshop and build codes use the player's plan, even during a challenge.
 static func active_strategy(profile: Dictionary) -> Dictionary:
-	var plan: Dictionary = profile.get("strategy", {}).duplicate(true)
-	plan.tactic = profile.tactic
-	return Tactics.strategy(plan)
+	return Tactics.strategy(profile.get("strategy", {}).merged({"tactic":profile.tactic},true))
+
+
+static func stage_strategy(profile: Dictionary) -> Dictionary:
+	var plan := active_strategy(profile)
+	if profile.get("dungeon",{}).has("challenge"):
+		var rules := challenge_rules(profile.dungeon.challenge)
+		plan.depth = rules.depth
+		plan.curses = [rules.curse]
+	return plan
 
 
 static func set_strategy(profile: Dictionary, strategy: Dictionary) -> void:
@@ -187,7 +213,7 @@ static func _next(profile: Dictionary, now: float, wounds: Array) -> void:
 	var route: Dictionary = ROUTES[plan.id]
 	var site: String = route.sites[plan.stage]
 	var boss: bool = plan.stage == route.sites.size() - 1
-	var floor_data := {"strategy":active_strategy(profile), "wounds":wounds, "depth":floori(plan.stage / 3.0), "boss":route.boss if boss else ""}
+	var floor_data := {"strategy":stage_strategy(profile), "wounds":wounds, "depth":floori(plan.stage / 3.0), "boss":route.boss if boss else ""}
 	if boss:
 		floor_data.brief = route.brief
 		floor_data.save = route.save
@@ -238,6 +264,13 @@ static func rule_usage(member: Dictionary, count := 0) -> String:
 	return "   ".join(parts) if not parts.is_empty() else "—"
 
 
+static func lineup(report: Dictionary) -> String:
+	var classes := PackedStringArray()
+	for member in report.get("members",[]):
+		classes.append(Expedition.Characters.CLASSES[member.build].title)
+	return " · ".join(classes)
+
+
 static func history_key(report: Dictionary) -> String:
 	var trial: String = report.get("trial","normal")
 	var key: String = report.id if trial == "normal" else report.id + "_" + trial
@@ -245,6 +278,8 @@ static func history_key(report: Dictionary) -> String:
 		key += "_d%d" % report.depth
 	if report.get("prestige",0) > 0:
 		key += "_p%d" % report.prestige
+	if report.has("challenge"):
+		key += "_s" + str(report.challenge)
 	var selected := Tactics.curses(report.get("curses"))
 	return key if selected.is_empty() else key + "_" + "_".join(selected)
 
@@ -558,6 +593,10 @@ static func _collect(profile: Dictionary, run: Dictionary, boss: bool, rewards :
 		report.loot[id] = int(report.loot.get(id, 0)) + 1
 		run.events.back().text += " Funn · " + Loot.title(id) + "."
 	if boss:
+		var wins: String = "wins_" + report.id
+		profile.records[wins] = int(profile.records.get(wins,0)) + 1
+		if report.has("challenge"):
+			profile.records.challenges = int(profile.records.get("challenges",0)) + 1
 		var danger := Tactics.danger(run.setup.get("curses",[]))
 		var key: String = report.id + "_" + run.setup.get("trial","normal")
 		if danger > int(profile.records.get(key,0)):
@@ -571,12 +610,16 @@ static func _collect(profile: Dictionary, run: Dictionary, boss: bool, rewards :
 				break
 
 
+static func rest_seconds(profile: Dictionary) -> int:
+	return REST_SECONDS - 5 * int(profile.get("clinic",0))
+
+
 static func _rest(profile: Dictionary, now: float) -> void:
 	var last: Dictionary = profile.last_run
 	var ending: Dictionary = last.events.back()
 	var message := "Langhvile · Gruppa samler krefter. Neste forsøk starter med full helse."
 	profile.run = {"rest":true, "title":"Langhvile", "location":last.location, "party":last.party,
-		"member_hp":last.member_hp, "max_hp":last.max_hp, "started_at":now, "duration":REST_SECONDS,
+		"member_hp":last.member_hp, "max_hp":last.max_hp, "started_at":now, "duration":rest_seconds(profile),
 		"events":[{"at":0, "room":"entrance", "party_hp":ending.party_hp, "hp":ending.hp, "text":ending.text + "\n" + message}]}
 
 
@@ -653,6 +696,8 @@ static func advance(profile: Dictionary, now: float, limit := 32, rewards := {})
 		report.gold += run.gold
 		report.end_level = Expedition.level_for(profile.xp)
 		_contributions(report, run)
+		if plan.has("challenge"):
+			Challenges.track(report,run)
 		var boss: bool = plan.stage == ROUTES[plan.id].sites.size() - 1
 		var wounds := []
 		if run.success:
@@ -690,6 +735,8 @@ static func advance(profile: Dictionary, now: float, limit := 32, rewards := {})
 		elif plan.rounds > 0 and report.clears + report.retreats >= plan.rounds:
 			report.reason = "Alle forsøk brukt"
 		if not report.reason.is_empty():
+			if plan.has("challenge"):
+				Challenges.finish(profile,run)
 			if scheduled:
 				Guild.log_step(profile,report.reason)
 				if met and not plan.stop and profile.guild.index+1 < profile.guild.rows.size():

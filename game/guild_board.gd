@@ -18,8 +18,6 @@ var destinations := {}
 func _ready() -> void:
 	orders = profile.orders.duplicate(true)
 	crews = profile.crews.duplicate(true)
-	for name_key in profile.presets:
-		teams[name_key] = name_key
 	for route in Dungeons.ROUTES:
 		destinations[route] = Dungeons.ROUTES[route].title
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -47,6 +45,9 @@ func _ready() -> void:
 
 
 func _refresh() -> void:
+	teams = {"":"Gruppa ved start"}
+	for name_key in profile.presets:
+		teams[name_key] = name_key
 	for child in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
@@ -56,7 +57,7 @@ func _refresh() -> void:
 		notice.text = "Stopp planen med stoppknappen i spillet."
 		return
 	_label(_body,"Oppdragskø",22,Art.INK)
-	_note(_body,"Velg oppsett, område og mål. Hvert oppdrag starter med full helse. Mellom oppdrag hviler gruppa i 45 sekunder. Planen stopper hvis forsøksgrensen nås før målet.")
+	_note(_body,"Velg oppsett, område og mål. Hvert oppdrag starter med full helse. Mellom oppdrag hviler gruppa i %d sekunder. Planen stopper hvis forsøksgrensen nås før målet." % Dungeons.rest_seconds(profile))
 	_note(_body,"Planen bruker valgte oppsett med alt utstyr. Siste gruppe beholdes. Verkstedet bruker ledige materialer og gull automatisk når du velger Lag i verkstedet.")
 	for i in range(orders.size()):
 		_step(orders[i],i)
@@ -65,7 +66,8 @@ func _refresh() -> void:
 	if orders.is_empty():
 		_button(buttons,"Eksempel · Smirute",_example)
 	_label(_body,"Arbeidslag",22,Art.INK)
-	_note(_body,"Inntil to lag jobber parallelt. Hvert tredje minutt får du én vare og én ekstra ved bestått ferdighetsprøve. Ferdighetene hentes fra lagrede oppsett uten magisk utstyr eller segl.")
+	_note(_body,"Arbeidslag · %d / %d" % [crews.size(),Guild.capacity(profile)])
+	_note(_body,"Hvert tredje minutt får du én vare og én ekstra ved bestått ferdighetsprøve. Ferdighetene hentes fra lagrede oppsett uten magisk utstyr eller segl.")
 	var roles := {"ore":"Kobbermalm · Atletikk","amber":"Rav · Overlevelse","silk":"Sølvbrokade · Fingerferdighet"}
 	var choices := teams.duplicate()
 	choices.erase("")
@@ -75,7 +77,7 @@ func _refresh() -> void:
 		_team_menu(line,choices,assignment)
 		_menu(line,roles,assignment.job,func(id): assignment.job = id)
 		_button(line,"Fjern",_remove.bind(crews,i))
-	if crews.size() < 2:
+	if crews.size() < Guild.capacity(profile):
 		_button(_body,"+ Arbeidslag",_crew).disabled = crews.size() >= choices.size()
 	var footer := _row(_body)
 	_button(footer,"Lagre plan",func(): submitted.emit(false))

@@ -7,12 +7,14 @@ const Adventures = preload("res://game/adventures.gd")
 const Guild = preload("res://game/guild_plan.gd")
 const Expedition = preload("res://game/expedition.gd")
 const PerformanceTable = preload("res://game/performance_table.gd")
+const MAX_CODE_CHARS := 16000000
+const MAX_PROFILE_BYTES := 64 * 1024 * 1024
 const SAVE_PATH := "user://gruvevakten.cfg"
 
 
 static func fresh() -> Dictionary:
 	return {
-		"xp": 0, "prestige":0, "retired_xp":0, "gold": 0, "build": "rogue", "tactic": "careful",
+		"hall":0, "clinic":0, "xp": 0, "prestige":0, "retired_xp":0, "gold": 0, "build": "rogue", "tactic": "careful",
 		"training": [], "character": {}, "party": [], "run": {}, "last_run": {}, "adventure": Adventures.DEFAULT.duplicate(),
 		"dungeon": {}, "report": {}, "previous": {}, "records": {}, "presets": {}, "strategy": {}, "stock": {}, "sigils": [], "autosell":false,"history":[],
 		"serial":0,"locked":{},"sorting":[],"discoveries":{},"field_seconds":0,"orders":[],"crews":[],"guild":{},"last_guild":{},
@@ -41,6 +43,8 @@ static func _restore(profile: Dictionary) -> Dictionary:
 	for key in complete:
 		if typeof(profile.get(key)) == typeof(complete[key]):
 			complete[key] = profile[key]
+	complete.hall = clampi(complete.hall,0,1)
+	complete.clinic = clampi(complete.clinic,0,3)
 	complete.prestige = Characters.Prestige.rank(complete.prestige)
 	for key in ["gold","xp","retired_xp","serial","field_seconds"]:
 		complete[key] = clampi(complete[key],0,2147483647)
@@ -125,7 +129,7 @@ static func _restore(profile: Dictionary) -> Dictionary:
 	if complete.tactic not in Tactics.ROUTES:
 		complete.tactic = "careful"
 	complete.orders = complete.orders.filter(func(row): return Guild.order_error(row).is_empty())
-	complete.crews = complete.crews.filter(_crew).slice(0,2)
+	complete.crews = complete.crews.filter(_crew).slice(0,Guild.capacity(complete))
 	if saved_size > complete.party.size() or not profile.get("party",[]) is Array:
 		complete.run = {}
 	_validate_session(complete)
@@ -173,7 +177,7 @@ static func _valid_queue(q: Dictionary, finished: bool) -> bool:
 		return false
 	if not q.get("rows") is Array or q.rows.is_empty() or q.index >= q.rows.size() + int(finished):
 		return false
-	if not q.get("workers") is Array or q.workers.size() > 2 or q.work_time >= Guild.INTERVAL:
+	if not q.get("workers") is Array or q.workers.size() > 3 or q.work_time >= Guild.INTERVAL:
 		return false
 	if not q.get("switching",false) is bool or not q.get("reason","") is String or finished != q.has("reason"):
 		return false
@@ -239,6 +243,14 @@ static func _valid_member(member: Variant) -> bool:
 
 
 static func _valid_report(report: Dictionary) -> bool:
+	if report.has("challenge"):
+		if not report.challenge is int or report.challenge < 1 or report.challenge > 999999:
+			return false
+		if not report.get("week",0) is int:
+			return false
+		for field in ["fallen","objective_met","new_best","weekly_prize"]:
+			if not report.get(field,false) is bool:
+				return false
 	if not preload("res://game/dungeons.gd").ROUTES.has(report.get("id")) or not report.get("reason") is String:
 		return false
 	if not _counts(report,["seconds","stages","clears","retreats","xp","gold","level","end_level"]):
@@ -289,6 +301,8 @@ static func _validate_session(profile: Dictionary) -> void:
 		valid = valid and profile.report.indices.size() == profile.party.size() and not profile.run.is_empty()
 		valid = valid and (profile.run.get("rest",false) or profile.run.get("dungeon_id") == plan.id)
 		valid = valid and _counts(plan,["rounds","target","stage","seed"]) and plan.stage < routes[plan.id].sites.size()
+		if plan.has("challenge") and (not plan.challenge is int or profile.report.get("challenge") != plan.challenge or plan.rounds != 1):
+			valid = false
 		if not valid or not plan.get("stop") is bool or not plan.get("budgets",{}) is Dictionary:
 			profile.dungeon = {}
 		elif plan.has("next_strategy"):
@@ -441,3 +455,61 @@ static func write(profile: Dictionary, path := SAVE_PATH) -> Error:
 	if error != OK and FileAccess.file_exists(temporary):
 		DirAccess.remove_absolute(temporary)
 	return error
+
+
+static func slot_path(base: String, slot: int) -> String:
+	return base if slot <= 1 else base + ".slot" + str(clampi(slot,2,3))
+
+
+# Preserve integer dictionary keys (combat audits), 64-bit seeds and timestamps.
+# Object decoding is deliberately disabled. The digest detects truncated pastes.
+static func export_code(profile: Dictionary, build_only := false) -> String:
+	var data := profile
+	var kind := "DGB1" if build_only else "DGP1"
+	if build_only:
+		data = {"party":profile.party,"plan":preload("res://game/dungeons.gd").active_strategy(profile)}
+	var bytes := var_to_bytes(data)
+	if bytes.is_empty() or bytes.size() > MAX_PROFILE_BYTES:
+		return ""
+	# Keep small codes compatible. Compress large timelines and preset libraries.
+	if not build_only and bytes.size() > 256 * 1024:
+		bytes = bytes.compress(FileAccess.COMPRESSION_GZIP)
+		kind = "DGP2"
+	if bytes.is_empty() or 4 * ceili(bytes.size()/3.0) + 70 > MAX_CODE_CHARS:
+		return ""
+	var payload := Marshalls.raw_to_base64(bytes)
+	return kind + "." + payload.sha256_text() + "." + payload
+
+
+static func import_code(text: String, build_only := false) -> Dictionary:
+	# Older exporters could produce uncompressed DGP1 codes beyond the UI limit.
+	var legacy := not build_only and text.begins_with("DGP1.")
+	var limit := 4 * ceili(MAX_PROFILE_BYTES/3.0) + 70 if legacy else MAX_CODE_CHARS
+	if text.length() > limit:
+		return {}
+	var parts := text.strip_edges().split(".",true,2)
+	var kinds := ["DGB1"] if build_only else ["DGP1","DGP2"]
+	if parts.size() != 3 or parts[0] not in kinds or parts[2].is_empty() or parts[1] != parts[2].sha256_text():
+		return {}
+	if parts[2].length()%4 != 0 or RegEx.create_from_string("[^A-Za-z0-9+/=]").search(parts[2]):
+		return {}
+	var bytes := Marshalls.base64_to_raw(parts[2])
+	if parts[0] == "DGP2":
+		bytes = bytes.decompress_dynamic(MAX_PROFILE_BYTES,FileAccess.COMPRESSION_GZIP)
+	if bytes.size() < 8 or bytes.size() > MAX_PROFILE_BYTES or bytes.decode_u32(0) != TYPE_DICTIONARY:
+		return {}
+	var data: Variant = bytes_to_var(bytes)
+	if not data is Dictionary or not data.get("party") is Array:
+		return {}
+	if build_only:
+		_register_party(data.party)
+		return _read_presets({"code":data}).get("code",{})
+	var defaults := fresh()
+	for key in defaults:
+		if typeof(data.get(key)) != typeof(defaults[key]):
+			return {}
+	var restored := _restore(data.duplicate(true))
+	for key in ["party","run","dungeon","guild","report","stock","presets"]:
+		if restored[key].size() != data[key].size():
+			return {}
+	return restored

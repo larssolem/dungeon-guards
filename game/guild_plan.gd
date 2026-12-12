@@ -57,12 +57,42 @@ static func validate(p: Dictionary, rows: Array, crews: Array) -> String:
 	return validate_crews(p,crews)
 
 
+const BUILDINGS := {
+	"hall":["Laugshall · tredje arbeidslag",150,8,8,8],
+	"clinic":["Sykestue · fem sekunder kortere langhvile per trinn",80,4,6,2],
+}
+
+
+static func capacity(p: Dictionary) -> int:
+	return 2 + int(p.get("hall",0))
+
+
+static func upgrade(p: Dictionary, id: String) -> bool:
+	if not BUILDINGS.has(id) or not p.run.is_empty():
+		return false
+	var rank: int = p.get(id,0) + 1
+	var cost: Array = BUILDINGS[id]
+	if rank > (1 if id == "hall" else 3) or p.gold < rank * cost[1]:
+		return false
+	var goods := ["ore","amber","silk"]
+	for i in goods.size():
+		if Loot.sellable(p,goods[i]) < rank * cost[i+2]:
+			return false
+	for i in goods.size():
+		p.stock[goods[i]] -= rank * cost[i+2]
+		if p.stock[goods[i]] == 0:
+			p.stock.erase(goods[i])
+	p.gold -= rank * cost[1]
+	p[id] = rank
+	return true
+
+
 static func validate_crews(p: Dictionary, crews: Array) -> String:
 	var used := []
 	for crew in crews:
 		if not crew is Dictionary or not p.presets.has(crew.get("team")) or not JOBS.has(crew.get("job")):
 			return "Et lagret oppsett mangler."
-		if used.has(crew.team) or crews.size() > 2:
+		if used.has(crew.team) or crews.size() > capacity(p):
 			return "Velg ulike oppsett for arbeidslagene."
 		used.append(crew.team)
 	return ""

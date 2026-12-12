@@ -42,32 +42,90 @@ func generate(model: String, notes: String, location := {}) -> void:
 		)
 	if TranslationServer.get_locale() == "en":
 		prompt = prompt.replace("norsk bokmål", "engelsk")
-	var body := JSON.stringify({
-		"model": model, "prompt": prompt, "stream": false, "think": false,
-		"format": Adventures.schema(fixed), "options": {"num_ctx": 4096, "num_predict": 500},
-	})
 	_fixed = fixed.duplicate()
+	_send(model,prompt,Adventures.schema(fixed))
+
+
+signal narrated(message: String)
+var endpoint := ENDPOINT
+var _story := false
+
+
+static func valid_endpoint(url: String) -> bool:
+	var pattern := RegEx.create_from_string("^http://(localhost|127[.]0[.]0[.]1):([0-9]{1,5})/(api/generate|v1/chat/completions)$")
+	var found := pattern.search(url)
+	return found != null and int(found.get_string(2)) > 0 and int(found.get_string(2)) <= 65535
+
+
+func chronicle(model: String, report: Dictionary) -> void:
+	if _pending or report.is_empty():
+		return
+	_story = true
+	var prompt := "Skriv en kort ekspedisjonskrønike på norsk bokmål i tre setninger. Bruk bare disse fakta. "
+	if TranslationServer.get_locale() == "en":
+		prompt = prompt.replace("norsk bokmål","engelsk")
+	_send(model,prompt + "%d etapper, %d bosser, %d retretter, %d XP, %d gull. Tap ved %s." % [
+		report.stages,report.clears,report.retreats,report.xp,report.gold,JSON.stringify(report.failed)],{})
+
+
+static func payload(url: String, model: String, prompt: String, schema: Dictionary) -> Dictionary:
+	var data := {"model":model,"stream":false}
+	if url.ends_with("/v1/chat/completions"):
+		if not schema.is_empty():
+			prompt += " JSON: " + JSON.stringify(schema)
+			data.response_format = {"type":"json_object"}
+		data.messages = [{"role":"user","content":prompt}]
+		data.max_tokens = 500
+	else:
+		data.prompt = prompt
+		data.think = false
+		data.options = {"num_ctx":4096,"num_predict":500}
+		if not schema.is_empty():
+			data.format = schema
+	return data
+
+
+func _send(model: String, prompt: String, schema: Dictionary) -> void:
 	_pending = true
-	var error := request(ENDPOINT, ["Content-Type: application/json"], HTTPClient.METHOD_POST, body)
-	if error != OK:
-		_pending = false
-		finished.emit({}, "Forbindelsen til Ollama kunne ikke startes.")
+	if not valid_endpoint(endpoint) or model.strip_edges().is_empty() or request(endpoint,["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(payload(endpoint,model,prompt,schema))) != OK:
+		_finish({},"Kunne ikke starte lokal GM.")
+
+
+func _finish(adventure: Dictionary, message: String) -> void:
+	_pending = false
+	if _story:
+		_story = false
+		narrated.emit(message)
+	else:
+		finished.emit(adventure,message)
+
+
+static func content(envelope: Variant) -> String:
+	if not envelope is Dictionary:
+		return ""
+	if envelope.get("response") is String:
+		return envelope.response.strip_edges()
+	var choices: Variant = envelope.get("choices")
+	if choices is Array and not choices.is_empty() and choices[0] is Dictionary and choices[0].get("message") is Dictionary:
+		var answer: Variant = choices[0].message.get("content")
+		if answer is String:
+			return answer.strip_edges()
+	return ""
 
 
 func _receive(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	_pending = false
-	if result != RESULT_SUCCESS:
-		finished.emit({}, "Ingen respons fra Ollama på 127.0.0.1:11434.")
+	if result != RESULT_SUCCESS or code != 200:
+		_finish({},"Ingen respons fra lokal GM. HTTP " + str(code))
 		return
-	if code != 200:
-		finished.emit({}, "Ollama svarte HTTP %d. Sjekk at modellen er lastet ned." % code)
+	var answer := content(JSON.parse_string(body.get_string_from_utf8()))
+	if answer.is_empty():
+		_finish({},"Ukjent svar fra lokal GM.")
 		return
-	var envelope: Variant = JSON.parse_string(body.get_string_from_utf8())
-	if not envelope is Dictionary or not envelope.get("response") is String:
-		finished.emit({}, "Ollama svarte i et ukjent format.")
+	if _story:
+		_finish({},answer.left(1600))
 		return
-	var adventure := Adventures.validated(JSON.parse_string(envelope.response))
-	if adventure.is_empty() or (_fixed.has("quiet_trial") and _fixed.has("direct_trial") and (adventure.quiet_trial != _fixed.quiet_trial or adventure.direct_trial != _fixed.direct_trial)):
-		finished.emit({}, "Oppdraget manglet en gyldig rute eller fortellertekst.")
+	var adventure := Adventures.validated(JSON.parse_string(answer))
+	if adventure.is_empty() or (not _fixed.is_empty() and (adventure.quiet_trial != _fixed.quiet_trial or adventure.direct_trial != _fixed.direct_trial)):
+		_finish({},"Oppdraget manglet en gyldig rute eller fortellertekst.")
 		return
-	finished.emit(adventure, "GM-oppdraget er klart.")
+	_finish(adventure,"GM-oppdraget er klart.")

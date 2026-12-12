@@ -112,6 +112,10 @@ func _ready() -> void:
 	book.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	book.pressed.connect(func() -> void: browse.emit(_candidate.get("build", _drafts[_slot].get("build", "runecaster"))))
 	heading.add_child(book)
+	if sound and sound.has_signal("camp_requested"):
+		var help := _button("Leir")
+		help.pressed.connect(func(): sound.camp_requested.emit())
+		heading.add_child(help)
 	Language.picker(heading)
 	_continue = _button("Til spillet")
 	_continue.icon = Art.icon("back")
@@ -145,6 +149,15 @@ func _ready() -> void:
 	_apply.pressed.connect(_save_party)
 	footer.add_child(_apply)
 	_fit_layout()
+
+
+func add_preset(id: String, entry: Dictionary) -> void:
+	presets[id] = entry
+	if _editor:
+		_editor.presets[id] = entry.duplicate(true)
+		_editor._refresh()
+	else:
+		_refresh()
 
 
 func configure(party: Array, locked: bool, level := 1, training := [], sigils := [], stock := {}, planning := false, prestige := 0) -> void:

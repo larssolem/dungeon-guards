@@ -12,7 +12,7 @@ Dungeon Guards leser den gamle lagringen fra Gruvevakten hvis det ikke finnes en
 
 ## Lyd
 
-Åpne **Lydinnstillinger** med **F10** eller knappen ved siden av språkvalget. Hovedlyd, musikk og lydeffekter har egne nivåer og brytere. Når du slår lyden på igjen, får du tilbake det valgte volumet. **Prøv lyd** spiller en kort belønningslyd. Valgene lagres lokalt.
+Åpne **Lydinnstillinger** med **F10** eller knappen ved siden av språkvalget. Hovedlyd, musikk og lydeffekter har egne nivåer og brytere. Når du slår lyden på igjen, får du tilbake det valgte volumet. Lydeffekter styrer også klikk, kritiske treff, blokkering, immunitet, fall, gjenoppliving, nivåøkning og bakgrunnslyd fra vind og ildsted. **Prøv lyd** spiller en kort belønningslyd. Valgene lagres lokalt.
 
 Spillet veksler mellom sju spor. Gruvene og skogen har hvert sitt tema. Myra og de tåkete stiene har et roligere tema, mens ovnen og Stjernefallet har tyngre slagverk. Tårnet og festningen bruker en marsj. Mølla, vertshuset og langhvilen deler en roligere melodi. I bossrommet bytter musikken til **Den siste prøven**.
 
@@ -40,7 +40,7 @@ På minikartet følger du den gule prikken. Røde punkter er fiendeflokker, og e
 
 **Forsiktig** prøver å unngå en patrulje med Sniking, Akrobatikk, Fingerferdighet eller Atletikk. **Dristig** tar også bevoktede omveier når de finnes. De gir ni ekstra gull ved fullført etappe.
 
-Vanskeligheten øker hver tredje etappe. Skader følger personene mellom etappene, også ved nivåøkning. Behandling og runer fornyes ved neste kamp. Mellom forsøk tar gruppa **45 sekunders langhvile**. Deretter starter alle med full helse, også falne figurer. Et nytt forsøk begynner på første etappe.
+Vanskeligheten øker hver tredje etappe. Skader følger personene mellom etappene, også ved nivåøkning. Behandling og runer fornyes ved neste kamp. Mellom forsøk tar gruppa **45 sekunders langhvile** (ned til 30 med [sykestue](leir.md)). Deretter starter alle med full helse, også falne figurer. Et nytt forsøk begynner på første etappe.
 
 Rapporten viser siste serie, inkludert retretter, XP, gull, gjenstander og bidrag per figur. En ny serie erstatter detaljene og beholder nøkkeltall fra forrige serie i samme dungeon. Når spillet åpnes igjen, henter det inn både etapper og hvile fram til nå. På nivå 1 gir en vellykket etappe 8 XP og bossen 20 XP. En mislykket etappe gir 2 XP. Se nivåjusteringen under **Eventyr**.
 
@@ -234,7 +234,9 @@ Forholdene vises over spillbildet ved avreise. Våte klopper og stram bjellesnor
 
 [Variasjonene er kartdata](../game/expedition_variants.json). Det ferdige trekket lagres i ekspedisjonen sammen med tidslinjen. Dermed får en påbegynt tur de samme plasseringene, forholdene og den samme belønningen etter at spillet åpnes igjen. Eldre turer beholder sine opprinnelige kartpunkt. Stedstesten går alle kombinasjoner av valgte punkt mot den eksporterte scenen og sjekker utbetaling etter suksess og retrett.
 
-## Lokal GM med Ollama
+## Lokal GM
+
+Se [leirguiden](leir.md) for lokale OpenAI-kompatible tjenester og valgfri krønike.
 
 De håndskrevne oppdragene fungerer uten nett. For å la en modell lage et nytt oppdrag, bruk en lokal Ollama-instans på `127.0.0.1:11434` og last ned `qwen3.5:4b` eller en annen lokal modell som støtter strukturert output. Skriv modellnavnet i spillet og velg **Lag oppdrag**. **Originaloppdrag** bytter tilbake til det håndskrevne oppdraget på stedet.
 
@@ -244,7 +246,7 @@ I nettleseren kan tilgang til Ollama kreve lokalnettverkstillatelse og at webspi
 
 ## Nettleser og desktop
 
-Prosjektet bruker GDScript og Compatibility-rendereren. Web-preseten kjører på én tråd. Det finnes også desktop-presets for Linux, Windows og macOS. Åpne **Project → Export** og installer eksportmalene som matcher Godot-versjonen om de mangler. [Godots eksportdokumentasjon](https://docs.godotengine.org/en/4.7/tutorials/export/exporting_projects.html) · [Godots web-eksport](https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_web.html)
+Prosjektet bruker GDScript og Compatibility-rendereren. Web-preseten kjører på én tråd og har PWA aktivert. Bruk HTTPS eller localhost ved testing av installasjon og hurtigbuffer. Det finnes også desktop-presets for Linux, Windows og macOS. Åpne **Project → Export** og installer eksportmalene som matcher Godot-versjonen om de mangler. [Godots eksportdokumentasjon](https://docs.godotengine.org/en/4.7/tutorials/export/exporting_projects.html) · [Godots web-eksport](https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_web.html)
 
 | Plattform | Eksport i prosjektmappen |
 | --- | --- |

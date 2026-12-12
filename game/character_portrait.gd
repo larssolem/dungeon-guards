@@ -89,7 +89,10 @@ func show_build(build: String, origin := "", person := {}) -> void:
 		if DisplayServer.get_name() != "headless" and not RenderingServer.frame_post_draw.is_connected(_refresh_pose):
 			RenderingServer.frame_post_draw.connect(_refresh_pose, CONNECT_ONE_SHOT)
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
-	material.set_shader_parameter("accent", COLORS.get(Frontier.presentation(build), Color("#b18c51")))
+	var tint: Color = COLORS.get(Frontier.presentation(build),Color("#b18c51"))
+	if Models.CRESTS.has(build):
+		tint = Color(Models.CRESTS[build][0])
+	material.set_shader_parameter("accent",tint)
 	_build = build
 
 
@@ -111,6 +114,8 @@ func compare(angle: float) -> void:
 # A shared painted atlas keeps the HUD static between character changes.
 # Full-length previews and the turntable above use the animated party meshes.
 class Bust extends TextureRect:
+	var live: SubViewportContainer
+	var identity := ""
 	const SHEET = preload("res://art/ui/party_portraits.png")
 	const GUILD = preload("res://art/ui/guild_portraits.png")
 	const COLUMNS := ["rogue","fighter","warden","medic","runecaster","ranger","skald","alchemist"]
@@ -128,6 +133,22 @@ class Bust extends TextureRect:
 		texture = tile
 
 	func show_build(build: String, origin := "") -> void:
+		if identity == build+"/"+origin:
+			return
+		identity = build+"/"+origin
+		if Models.CRESTS.has(build) or origin.begins_with("kin"):
+			if live == null and is_inside_tree():
+				live = load("res://game/character_portrait.gd").new()
+				add_child(live)
+				live.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+			if live:
+				live.show()
+				live.show_build(build,origin)
+				var camera: Camera3D = live._view.get_camera_3d()
+				camera.size = .83
+				camera.position.y = Models.HEIGHT[Models.ancestry(build,origin)]*.92 + .11
+		elif live:
+			live.hide()
 		var x := COLUMNS.find(Models.Characters.Frontier.base(build))
 		if x < 0:
 			hide()
