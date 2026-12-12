@@ -1,0 +1,80 @@
+{
+  "mine": {
+    "entrances": [[-14.0, 0, 2.0], [-12.97, 0.0, 2.0]],
+    "patrols": [[[1.0, 0, 12.0], [1.84, 0, 11.91]], [[0.25, 0, 12.25], [1.11, 0, 12.72]]],
+    "goals": [[25.0, 0, 1.0]],
+    "find_offset": [-0.67, 0, 0.24],
+    "conditions": [["Skiftbytte", "Vaktskiftet gir litt bedre tid ved rista.", 13, 15, 0], ["Forsterket vakt", "Gruvevakta har trukket fram ekstra vern.", 15, 15, 3], ["Rolig skift", "Hovedgangen virker roligere enn vanlig.", 15, 13, -2]],
+    "captives": [[25.29, 0, -0.19], [24.8, 0, -0.41]]
+  },
+  "gnistgrotta": {
+    "entrances": [[-10, 0, 3], [-9.53, 0.0, 2.06]],
+    "patrols": [[[0, 0, 4], [0.85, 0, 3.9]], [[-0.63, 0, 4.2], [0.23, 0, 4.81]]],
+    "goals": [[10, 0, 0], [10.52, 0, 0.46]],
+    "find_offset": [0.49, 0, 0.46],
+    "conditions": [["Tørr fjellrygg", "Steinen er tørr og lettere å balansere over.", 13, 15, 0], ["Sterkt drypp", "Vann fra taket har gjort bergryggen glatt.", 17, 15, 0], ["Urolig grotrotte", "Grotrotta er på vakt og holder stand lenger.", 15, 15, 3]]
+  },
+  "kalksvelget": {
+    "entrances": [[-10, 0, 1], [-9.44, 0.0, 1.78]],
+    "patrols": [[[-0.4, 0, -3.5], [0.45, 0, -3.6]], [[-1.07, 0, -3.33], [0.12, 0, -3.08]]],
+    "goals": [[10.5, 0, -1.6]],
+    "find_offset": [0.38, 0, 0.46],
+    "conditions": [["Lav vannstand", "Flere av steinene stikker opp over kulpen.", 13, 16, 0], ["Nytt ras", "Ferske blokker ligger tungt i rasgangen.", 15, 17, 0], ["Løse kalkblokker", "De minste blokkene i raset har løsnet.", 16, 13, 0]]
+  },
+  "roykklofta": {
+    "entrances": [[-11, 0, 2], [-10.29, 0.0, 1.11]],
+    "patrols": [[[-0.55, 0, 3.55], [0.3, 0, 3.45]], [[-1.08, 0, 3.98], [-0.22, 0, 4.17]]],
+    "goals": [[10.0, 0, 1.4], [9.64, 0, 1.82]],
+    "find_offset": [0.49, 0, 0.46],
+    "conditions": [["Tett røyk", "Røyken gir ekstra dekning langs sotgangen.", 13, 15, 0], ["Klar luft", "Siktlinjene i sotgangen er åpne.", 17, 15, 0], ["Plyndrer i beredskap", "Plyndreren venter med vernet klart.", 15, 15, 3]]
+  },
+  "furukammen": {
+    "entrances": [[-10, 0, 5], [-9.22, 0.0, 4.88]],
+    "patrols": [[[1.6, 0, 4], [2.45, 0, 3.9]], [[0.92, 0, 4.13], [1.78, 0, 4.65]]],
+    "goals": [[10, 0, -1.3], [9.44, 0, -1.01]],
+    "find_offset": [-0.45, 0, 0.51],
+    "conditions": [["Vind i furua", "Vinden overdøver skrittene på speiderstien.", 13, 15, 0], ["Vaktsom plyndrer", "Plyndreren i furuskogen er forberedt på kamp.", 15, 15, 3], ["Tørr kvist", "Tørr kvist gjør det vanskeligere å liste seg forbi.", 17, 15, -2]]
+  },
+  "ravnelunden": {
+    "entrances": [[-10, 0, 1], [-9.34, 0.0, 1.8]],
+    "patrols": [[[1.0, 0, -2.75], [1.85, 0, -2.85]], [[0.25, 0, -2.66], [1.11, 0, -2.03]]],
+    "goals": [[9.3, 0, -0.8], [8.73, 0, -0.45]],
+    "find_offset": [-0.39, 0, 0.42],
+    "conditions": [["Slakk bjellesnor", "Snora henger slakt og er lettere å løsne.", 13, 15, 0], ["Stram bjellesnor", "Bjelletauet reagerer på den minste bevegelse.", 17, 15, 0], ["Utkikken er på vakt", "Utkikken holder stand lenger ved bautasteinene.", 15, 15, 3]]
+  },
+  "taakemyr": {
+    "entrances": [[-10, 0, 2], [-9.25, 0.0, 2.33]],
+    "patrols": [[[1.1, 0, 4.35], [1.95, 0, 4.25]], [[0.54, 0, 4.54], [1.73, 0, 4.87]]],
+    "goals": [[9.6, 0, 0.6], [9.2, 0, 0.78]],
+    "find_offset": [-0.42, 0, 0.4],
+    "conditions": [["Tørre bord", "Kloppa er tørr og gir godt feste.", 13, 16, 0], ["Våte klopper", "Vannet gjør bordene glatte å gå på.", 17, 15, 0], ["En løs planke", "Den veltede planken er lettere å løsne.", 15, 13, 0]]
+  },
+  "rodholt": {
+    "entrances": [[-10, 0, 4], [-9.2, 0.0, 4.24]],
+    "patrols": [[[0.8, 0, 5.15], [1.65, 0, 5.05]], [[0.04, 0, 5.35], [0.9, 0, 5.83]]],
+    "goals": [[10.2, 0, 0.15], [9.66, 0, 0.47]],
+    "find_offset": [-0.35, 0, 0.48],
+    "conditions": [["Tynt løvdekke", "Snarefestet synes mellom de tynne løvlagene.", 13, 15, 0], ["Ferskt løvfall", "Nytt løv dekker snarefestet.", 17, 15, 0], ["Sulten kjemperotte", "Kjemperotta forsvarer rotvelta hardere.", 15, 15, 3]]
+  },
+  "mollehuset": {
+    "entrances": [[0, 0, 7.6], [0.0, 0.0, 6.1]],
+    "patrols": [[[1.8, 0, -0.6], [2.65, 0, -0.7]], [[1.25, 0, -0.34], [2.38, 0, -0.2]]],
+    "goals": [[2.3, 2.55, -2.35], [1.76, 2.55, -2.13]],
+    "find_offset": [0.49, 0, 0.46],
+    "conditions": [["Kverna går", "Lyden av kverna dekker skrittene i sekkelageret.", 13, 15, 0], ["Stille mølle", "Skrittene høres godt når kverna står.", 17, 15, 0], ["Veltet stativ", "Stativet sitter fast under en sekk.", 15, 17, 0], ["Stativet har løsnet", "Stativet kan løftes fri med litt mindre kraft.", 15, 13, 0]]
+  },
+  "blaalykta": {
+    "entrances": [[0, 0, 7.6], [0.0, 0.0, 6.1]],
+    "patrols": [[[-1.8, 0, -0.76], [-0.95, 0, -0.86]], [[-2.42, 0, -0.67], [-1.56, 0, -0.18]]],
+    "goals": [[-2.48, 2.55, -2.2], [-1.91, 2.55, -1.91]],
+    "find_offset": [0.49, 0, 0.46],
+    "conditions": [["Løs bjellesnor", "Festet i spiskammerset har løsnet litt.", 13, 15, 0], ["Nye bjeller", "En ekstra bjelle gjør snora vanskeligere å løsne.", 17, 15, 0], ["Vakt ved skjenkestua", "Vertens gjest er klar til å forsvare gjesteboka.", 15, 15, 3]]
+  },
+  "vakttaarnet": {
+    "entrances": [[0, 0, 7.6], [0.0, 0.0, 6.1]],
+    "patrols": [[[1.65, 0, -0.7], [2.5, 0, -0.8]], [[0.99, 0, -0.5], [1.85, 0, -0.04]]],
+    "goals": [[-2.15, 5.1, -2.35]],
+    "find_offset": [0.48, 0, 0.37],
+    "conditions": [["Mørkt skyteskår", "Skyteskåret ligger i skyggen og gir god dekning.", 13, 15, 0], ["Ekstra lykt", "En lykt ved skyteskåret gjør den stille ruta synlig.", 17, 15, 0], ["Tårnvakta er klar", "Tårnvakta har tatt på tyngre vern.", 15, 15, 3]]
+  }
+}

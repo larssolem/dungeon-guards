@@ -1,0 +1,16 @@
+Dungeon Guards
+
+This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein.
+
+Attribution
+Pathfinder Player Core © 2023 Paizo Inc. Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter. Authors: Alexander Augunas, Kate Baker, Logan Bonner, Carlos Cabrera, Calder CaDavid, James Case, Eleanor Ferron, Steven Hammond, Joan Hong, Vanessa Hoskins, Jenny Jarzabski, Erik Keith, Dustin Knight, Lyz Liddell, Luis Loza, Patchen Mortimer, Dennis Muldoon, Stephen Radney-MacFarland, Michael Sayre, Mark Seifter, Kendra Leigh Speedling, Mark Thompson, Clark Valentine, Andrew White, Landon Winkler, and Linda Zayas-Palmer.
+https://2e.aonprd.com/Sources.aspx?ID=216
+https://paizo.com/orclicense
+
+Adapted Licensed Material
+Dungeon Guards adapts d20 checks, proficiency ranks, degrees of success, Strike and multiple-attack penalties, and picking a lock. The adapted game mechanics of Dungeon Guards are offered under the ORC License.
+
+Reserved Material
+The Dungeon Guards name, original fiction, 3D models, and art direction are Reserved Material. No Reserved Material is expressly designated as Licensed Material.
+
+Noto Serif Display © 2022 The Noto Project Authors. SIL Open Font License 1.1. See art/ui/Noto-LICENSE.txt.

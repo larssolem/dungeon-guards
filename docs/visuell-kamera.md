@@ -1,0 +1,34 @@
+# Fase 4 · Kamera, kinomodus og belønninger
+
+**Automatisk kontroll gjennomført.** [Kameratesten](../tests/cinema.gd) prøver begge språk, grenser, kino, lagringsfeil, oppgjør og omstart. Manuell gjennomgang gjenstår. Bruk ID-ene under sammen med [utviklingsplanen](visuell-utviklingsplan.md). Oppgi versjon, testprofil, frø, språk og vindusstørrelse i journalen. Legg ved opptak med synlige inndata, hendelsestid og før- og etterverdier. La delvis prøvde punkter stå åpne.
+
+Standard er null forskyvning. Q/E gir fire steg à 7,5° hver vei. Zoom gir fire steg à 6,5 % på hver side av normal ortografisk størrelse. Ved nærkamp kan kameraet utvide bildet for å få med aktør og mål. **0** tilbakestiller begge. Valgene holdes i minnet og nullstilles ved omstart. **F8** veksler kino. **Esc** eller knappen i hjørnet avslutter kino.
+
+## 4A · Kode og funksjon
+
+- [ ] **4.1a** Følg inndata fra knapp, tast og musehjul til [MineView](../game/mine_view.gd). Kameraet er ortografisk. Logg manuell vinkel og zoom separat fra faktisk rotasjon og `Camera3D.size`. Noter standardverdier, steg og begge grenser før prøven. Sjekk at `_fit_camera` ved størrelsesendring og `_focus_camera` per bilde beholder det manuelle valget.
+- [ ] **4.2a** Dokumenter hvilke valg som lagres mellom økter, hvor de lagres og hva en eldre profil uten disse verdiene får. Skill spillerens valg fra midlertidige utslag for `boss_action`, `phase` og `telegraph`. Kontroller at et hopp over flere rom fortsatt kan flytte fokus direkte til gruppa.
+- [ ] **4.3a** Følg nodene i [Main](../game/main.gd). Spillbildet ligger under `_game_ui`. Å skjule hele denne grenen skjuler også verdenen. `SubViewportContainer` ignorerer i dag mus. Kontroller at spillbildet kan motta de planlagte kommandoene, at radar og overlegg kan skjules, og at `_tick` fortsetter.
+- [ ] **4.4a** Sammenlign to kopier av samme testprofil ved samme sluttid, med og uten nye signaler. Følg [Expedition.resolve](../game/expedition.gd), [Dungeons.advance](../game/dungeons.gd) og `Main._tick` gjennom vellykket `_commit`. Sammenlign XP, nivå, gull, beholdning, salg, funn, seire, retretter og neste etappe. Bruk [dungeon_loop](../tests/dungeon_loop.gd) som grunnlag. Registrer visuelle signaler og lyd separat. Dagens lydvindu på 0,55 sekunder avgjør ikke om en belønning er bokført.
+
+## 4B · Spill gjennom scenene
+
+Start med fire helter og en bosskamp med faseskifte. Velg en testprofil som vil stige i nivå ved oppgjøret. Ta først opp samme hendelsesforløp med standardkamera.
+
+- [ ] **4.1b** Bruk knapper og snarveier hver for seg. Gå ett steg forbi hver grense og kombiner ytterpunktene. Verdiene skal stoppe ved grensene. Tilbakestill to ganger og sammenlign med standardkamera ved samme hendelse. Rull deretter over logg, nedtrekksliste og rapport. Bare innholdet under pekeren skal reagere.
+- [ ] **4.2b** Velg en annen vinkel og zoom. Gå fra smal gruvegang til kamp, gjennom bossvarsel og faseskifte og videre til neste rom. Prøv også en stor boss og en inngang med tak. Kontroller fri sikt til aktør, mål og varsler ved ytterpunktene. Etter hvert automatisk utslag skal de manuelle verdiene være uendret. Gjenta med justering under utslaget og kontroller at siste valg gjelder.
+- [ ] **4.3b** Noter hvordan utgangen forklares før aktivering. Slå på kino midt i kampen. Kontroller at verdenen fyller det tiltenkte området, at ingen skjulte knapper kan aktiveres, og at neste handling skjer til samme tid som i referansen. Bytt vindu og gå tilbake. Avslutt med mus og gjenta med tastatur. Sammenlign kameravalg, åpne paneler, loggvisning og fokus ved den nåværende hendelsen.
+- [ ] **4.3c** La turen avsluttes i kino. Kontroller at rapporten er tilgjengelig ved retur, at ingen skjult dialog sperrer utgangen, og at oppgjøret presenteres én gang. Gjenta med figurarket åpent ved turens slutt. Det skal fortsatt være mulig å åpne rapporten manuelt.
+- [ ] **4.4b** Prøv vunnet etappe med videre ferd, fullført rute, tap, planlagt retrett og langhvile. Skill etappeseier fra fullført rute. Sammenlign med rapportens `clears`, `retreats` og `loot`. Se etter ulike signaler for seier, nivå og funn. Ingen falsk seier ved tap eller hvile. Kontroller også funn som selges automatisk.
+- [ ] **4.4c** Prøv null, ett og flere nivåhopp samt maksnivå. Sammenlign `level_for` før og etter. `level_gained` angir sluttnivået. Kontroller at hele økningen fremgår, uten ekstra nivå ved maksnivå. Åpne rapporten to ganger og kontroller at tallene kan leses igjen uten nye engangssignaler.
+- [ ] **4.5a** Prøv fysisk **C** og **Skift+C** i vanlig visning. Begge kan åpne figurarket fordi [Main](../game/main.gd) filtrerer Ctrl, Alt og Meta, men tillater Skift. Prøv **F10** med og uten åpen [lydmikser](../game/soundscape.gd). Prøv **Esc** (`ui_cancel`) i [evneboka](../game/ability_book.gd), lauget, rapporten og figurarket hver for seg. Bare den aktuelle funksjonen skal reagere. Gjenta med alle nye snarveier, også ved tekstinntasting og med en tast holdt inne. Ingen dobbeltveksling eller kameraendring bak en meny.
+- [ ] **4.5b** Gjenta kontrollene for inngang, utgang, tilbakestilling og samtidige belønninger på norsk og engelsk ved både 1200 × 800 og 1920 × 1080. Kontroller avkuttet tekst, overlapp og tastaturfokus. Sammenlign faktiske knapper og taster med [spillguiden](README.md) og [oversettelsene](../game/english.gd).
+
+## 4C · Gjenopptak og ny kontroll
+
+Bruk egne kopier av lagrede profiler. [Main._ready](../game/main.gd) registrerer aktiv rute før første `_tick`. Kontroller derfor både tilstanden ved innlasting og resultatet etter innhenting.
+
+- [ ] **4.2c** Start på nytt midt i en aktiv rute med null fullførte etapper, deretter med minst én fullført etappe. Første tilfelle skal vise pågående ferd, andre skal åpne rapporten dersom ruta fortsatt går. Lukk rapporten. Kontroller riktig rom, aktør, kameravalg etter avtalt lagringsregel og fri tilgang til kontrollene. Gjenta med en eldre profil.
+- [ ] **4.4d** Bruk en profil der ruta avsluttes under fraværet. Kontroller én rapport ved retur. Gjenta med mer enn 32 forfalte steg slik at `advance` må kjøres flere ganger. Vent til alt er hentet inn. Sammenlign sluttall med aktiv ferd uten en kø av gamle effekter. Start på nytt med avsluttet rute og eksisterende gruppe. Figurarket skal da åpnes, og tidligere rapport skal kunne leses uten ny utbetaling.
+- [ ] **4.4e** Gjenta med et enkeltoppdrag uten aktiv rute. Kontroller at ny visning av `last_run` ikke utløser signalene på nytt. Simuler én avvist lagring i en isolert test. Kontroller at ingen belønning annonseres før lagringen lykkes ved nytt forsøk etter fem sekunder, og at summene endres én gang.
+- [ ] **4.6a** Gjenskap hvert registrerte avvik på rettet versjon, gjenta berørte prøver fra A og B og kontroller standardkamera uten manuelle inngrep. Legg ved nye bevis og registrer resultatet for hver av de tre rundene i journalen.

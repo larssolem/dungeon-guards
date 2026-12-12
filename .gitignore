@@ -1,0 +1,39 @@
+# Godot imports, exports and local credentials. Keep .import and .uid sidecars.
+.godot/
+build/
+.export/
+export_credentials.cfg
+*.pck
+*.keystore
+*.p12
+*.pem
+.env
+.env.*
+!.env.example
+
+# Editor, OS, Python and Blender working files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.py[cod]
+.venv/
+*.blend[0-9]*
+*.tmp
+*.bak
+*.log
+*.swp
+*~
+
+# Recreated by the Blender scripts in art/source
+/art/source/gruvevakten.blend
+/art/source/kamp_rigger.blend
+/art/source/vaktrom.blend
+/art/source/locations/*.blend
+
+# Local settings, saves and tool state
+/gruvevakten.cfg*
+/.codex/
+/.agents/
+/.aws/
