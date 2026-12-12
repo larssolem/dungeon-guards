@@ -117,6 +117,7 @@ func _run() -> void:
 	root.add_child(scene)
 	await process_frame
 	_require(scene._setup != null and not scene._game_ui.visible, "character selection is first screen")
+	scene._setup._custom.pressed.emit()
 	scene._setup._name_input.text = "Asta Gruveli"
 	scene._setup._rename("Asta Gruveli")
 	scene._setup._change("build", "fighter")
@@ -125,6 +126,7 @@ func _run() -> void:
 	_require(scene._setup._apply.disabled, "a new character needs complete level-one choices")
 	scene._setup._fill_start()
 	scene._setup._pick_slot(1)
+	scene._setup._custom.pressed.emit()
 	_require(scene._setup._apply.disabled, "an unnamed occupied draft cannot be saved")
 	scene._setup._rename("Bjørg Berg")
 	scene._setup._change("build", "warden")
@@ -175,11 +177,16 @@ func _run() -> void:
 	_require(upgraded.training.has("tools"), "upgrade persists")
 	resumed._character_button.pressed.emit()
 	resumed._character_sheet._edit.pressed.emit()
-	resumed._setup._starter.pressed.emit()
+	for i in Characters.PARTY_LIMIT:
+		resumed._setup._slot_buttons[i].pressed.emit()
+		if not resumed._setup._picker.visible:
+			resumed._setup._choose.pressed.emit()
+		resumed._setup._cards[Characters.starter_party()[i].build].pressed.emit()
+		resumed._setup._recruit.pressed.emit()
 	resumed._setup._apply.pressed.emit()
 	var switched := ProfileStore.read(save_path)
 	_require(switched.party == Characters.starter_party() and switched.xp == upgraded.xp
-		and switched.training == upgraded.training, "select premade party without discarding progression")
+		and switched.training == upgraded.training, "select heroes individually without discarding progression")
 	resumed.free()
 	DirAccess.remove_absolute(save_path)
 	if FileAccess.file_exists(save_path+".bak"):

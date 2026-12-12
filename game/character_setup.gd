@@ -57,7 +57,17 @@ var _loaded := false
 var _dirty := false
 var sound: Node
 var _continue: Button
-var _starter: Button
+var _choose: Button
+var _editor_panel: PanelContainer
+var _picker: PanelContainer
+var _cards := {}
+var _card_grid: GridContainer
+var _candidate := {}
+var _description: Label
+var _recruit: Button
+var _custom: Button
+var _cancel: Button
+var _scroll: ScrollContainer
 var _apply: Button
 var _remove: Button
 var _complete_start: Button
@@ -92,15 +102,15 @@ func _ready() -> void:
 	title_block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_block.add_child(_label("Figurverksted", 32))
 	title_block.add_child(_label("Sett sammen gruppa og se hva hver eventyrer bidrar med.", 14, MUTED))
-	_starter = _button("Last inn ferdig gruppe")
-	_starter.icon = Art.icon("party")
-	_starter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_starter.pressed.connect(_load_starter)
-	heading.add_child(_starter)
+	_choose = _button("Velg ferdig figur")
+	_choose.icon = Art.icon("party")
+	_choose.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_choose.pressed.connect(_open_picker)
+	heading.add_child(_choose)
 	var book := _button("Evnebok")
 	book.icon = Art.icon("book")
 	book.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	book.pressed.connect(func() -> void: browse.emit(_drafts[_slot].get("build", "runecaster")))
+	book.pressed.connect(func() -> void: browse.emit(_candidate.get("build", _drafts[_slot].get("build", "runecaster"))))
 	heading.add_child(book)
 	Language.picker(heading)
 	_continue = _button("Til spillet")
@@ -111,6 +121,7 @@ func _ready() -> void:
 	page.add_child(Art.new("rule"))
 
 	var scroll := ScrollContainer.new()
+	_scroll = scroll
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	page.add_child(scroll)
@@ -120,6 +131,7 @@ func _ready() -> void:
 	scroll.add_child(_layout)
 	resized.connect(_fit_layout)
 	_build_roster()
+	_build_picker()
 	_build_editor()
 	_build_sheet()
 	var footer := _row(page, 12)
@@ -162,8 +174,9 @@ func configure(party: Array, locked: bool, level := 1, training := [], sigils :=
 			_drafts[index] = party[index].duplicate(true)
 		_slot = 0
 		_loaded = true
-		if party.is_empty():
-			_drafts[0] = _new_draft()
+		_candidate = {}
+	if locked:
+		_candidate = {}
 	_undo.clear()
 	_suggestions.clear()
 	_planner = false
@@ -173,6 +186,7 @@ func configure(party: Array, locked: bool, level := 1, training := [], sigils :=
 func focus_member(member: int, step := 0, level := 0) -> void:
 	if member < 0 or member >= _drafts.size() or _drafts[member].is_empty():
 		return
+	_candidate = {}
 	_slot = member
 	_step = step
 	_level_filter = level
@@ -210,6 +224,7 @@ func show_save_failure() -> void:
 
 func _fit_layout() -> void:
 	_layout.vertical = size.x < 1000
+	_card_grid.columns = 3 if size.x >= 1180 or _layout.vertical else 2
 
 
 func _build_roster() -> void:
@@ -275,6 +290,7 @@ func _close_strategy(apply: bool) -> void:
 		_drafts = Characters.roster(_editor.party)
 		while _drafts.size() < Characters.PARTY_LIMIT:
 			_drafts.append({})
+		_candidate = {}
 		_slot = _editor.member
 	remove_child(_editor)
 	_editor.queue_free()
@@ -283,8 +299,48 @@ func _close_strategy(apply: bool) -> void:
 	_refresh()
 
 
+func _build_picker() -> void:
+	_picker = _panel(_layout)
+	_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var stack := _stack(_picker, 9)
+	stack.add_child(_label("Ferdige figurer", 19, GOLD))
+	_card_grid = GridContainer.new()
+	_card_grid.add_theme_constant_override("h_separation", 6)
+	_card_grid.add_theme_constant_override("v_separation", 6)
+	stack.add_child(_card_grid)
+	for build: String in Characters.CLASSES:
+		var card := _button("")
+		card.custom_minimum_size = Vector2(155, 62)
+		card.add_theme_font_size_override("font_size", 13)
+		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		card.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+		card.pressed.connect(_preview_character.bind(build))
+		_card_grid.add_child(card)
+		_cards[build] = card
+	_custom = _button("Lag egen figur")
+	_custom.icon = Art.icon("forge",18)
+	_custom.pressed.connect(_create_custom)
+	_card_grid.add_child(_custom)
+	_cancel = _button("Avbryt")
+	_cancel.icon = Art.icon("back",18)
+	_cancel.pressed.connect(func(): _pick_slot(_slot))
+	_card_grid.add_child(_cancel)
+	_description = _label("", 14, MUTED)
+	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_description.custom_minimum_size.y = 42
+	stack.add_child(_description)
+	_recruit = _button("", true)
+	_recruit.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+	_recruit.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_recruit.pressed.connect(_recruit_character)
+	stack.add_child(_recruit)
+
+
 func _build_editor() -> void:
 	var panel := _panel(_layout)
+	_editor_panel = panel
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.custom_minimum_size.x = 356
 	var stack := _stack(panel, 12)
@@ -351,15 +407,16 @@ func _pick_slot(index: int) -> void:
 	if _step not in [LEVEL_STEP,PRESTIGE_STEP] or _drafts[index].is_empty():
 		_step = 0
 	_level_filter = 0
-	if _drafts[index].is_empty() and not _locked:
-		_dirty = true
-		_drafts[index] = _new_draft()
+	_candidate = {}
+	_scroll.scroll_vertical = 0
 	_refresh()
 
 
 func _pick_step(index: int) -> void:
+	_candidate = {}
 	_step = index
-	_select_level(0)
+	_level_filter = 0
+	_refresh()
 
 
 func _load_example() -> void:
@@ -405,14 +462,82 @@ func _enable_boosts() -> void:
 	_refresh()
 
 
-func _load_starter() -> void:
-	if not _locked:
-		_undo.clear()
-		_suggestions.clear()
-		_dirty = true
-		_drafts = Characters.starter_party()
-		_slot = 0
-		_refresh()
+func _open_picker() -> void:
+	if _locked:
+		return
+	_scroll.scroll_vertical = 0
+	_candidate = _preset_for_slot(_drafts[_slot].get("build","rogue"))
+	_refresh()
+
+
+func _preview_character(build: String) -> void:
+	if _locked or not Characters.CLASSES.has(build):
+		return
+	_candidate = _preset_for_slot(build)
+	_refresh_cards()
+	_refresh_sheet()
+
+
+# Previews stay separate from the roster, even when replacing a saved hero.
+func _preset_for_slot(build: String) -> Dictionary:
+	var preset := Characters.example(build)
+	var names := []
+	for i in _drafts.size():
+		if i != _slot:
+			names.append(_drafts[i].get("name","").strip_edges())
+	var base: String = preset.name
+	var suffix := 2
+	while preset.name in names:
+		preset.name = "%s %d" % [base,suffix]
+		suffix += 1
+	return preset
+
+
+func _refresh_cards() -> void:
+	if _candidate.is_empty():
+		return
+	for build in _cards:
+		var entry: Dictionary = Characters.CLASSES[build]
+		var card: Button = _cards[build]
+		card.text = tr(entry.title) + "\n" + entry.example
+		card.tooltip_text = tr(entry.description)
+		var picked: bool = build == _candidate.build
+		if not card.has_meta("picked") or card.get_meta("picked") != picked:
+			card.set_meta("picked",picked)
+			_tint_button(card,picked)
+			CharacterPortrait.badge(card,build,entry.origin)
+	var chosen: Dictionary = Characters.CLASSES[_candidate.build]
+	_description.text = chosen.description
+	var empty: bool = _drafts[_slot].is_empty()
+	_custom.visible = empty
+	_cancel.visible = not empty
+	_recruit.text = tr("Legg til %s") % _candidate.name if empty else tr("Erstatt %s med %s") % [
+		_drafts[_slot].name if not _drafts[_slot].name.is_empty() else tr("Ny eventyrer"),_candidate.name]
+	_recruit.tooltip_text = _recruit.text
+
+
+func _create_custom() -> void:
+	if _locked or not _drafts[_slot].is_empty():
+		return
+	_set_character(_new_draft())
+	_name_input.grab_focus()
+
+
+func _recruit_character() -> void:
+	if not _locked and not _candidate.is_empty():
+		_set_character(_candidate)
+
+
+func _set_character(person: Dictionary) -> void:
+	_undo.erase(_slot)
+	_suggestions.erase(_slot)
+	_dirty = true
+	_drafts[_slot] = person
+	_step = 0
+	_level_filter = 0
+	_candidate = {}
+	_scroll.scroll_vertical = 0
+	_refresh()
 
 
 func _remove_draft() -> void:
@@ -574,7 +699,12 @@ func _save_party() -> void:
 
 func _refresh() -> void:
 	_continue.visible = not _source.is_empty()
-	_starter.disabled = _locked
+	if not _locked and _drafts[_slot].is_empty() and _candidate.is_empty():
+		_candidate = _preset_for_slot("rogue")
+	_picker.visible = not _candidate.is_empty()
+	_editor_panel.visible = not _picker.visible
+	_choose.visible = not _picker.visible and not _locked
+	_refresh_cards()
 	_strategy_button.disabled = _locked
 	var draft: Dictionary = _drafts[_slot]
 	if _name_input.text != draft.get("name", ""):
@@ -582,7 +712,8 @@ func _refresh() -> void:
 	_name_input.editable = not _locked and not draft.is_empty()
 	_remove.visible = not draft.is_empty() and not _locked
 	_complete_start.visible = not _locked and draft.get("creation") == "abc" and not Characters.creation_complete(draft)
-	_show_options()
+	if not _picker.visible:
+		_show_options()
 	_refresh_roster()
 	_refresh_sheet()
 	_validate()
@@ -601,9 +732,11 @@ func _refresh_roster() -> void:
 		button.auto_translate_mode = AUTO_TRANSLATE_MODE_INHERIT if entry.is_empty() else AUTO_TRANSLATE_MODE_DISABLED
 		if entry.is_empty():
 			button.text = "+  Legg til figur"
+			button.tooltip_text = ""
 		else:
 			var actor_name: String = entry.get("name", "").strip_edges()
-			var detail: String = Characters.CLASSES[entry.build].role
+			var detail: String = Characters.CLASSES[entry.build].title
+			button.tooltip_text = tr(Characters.CLASSES[entry.build].role)
 			if _step == LEVEL_STEP:
 				var remaining := Characters.pending_by_level(entry, _level)
 				pending_pages += remaining.size() - int(i == _slot and remaining.has(_level_filter))
@@ -624,10 +757,6 @@ func _show_options() -> void:
 		Art.tab(_tabs[i], i == _step)
 	var draft: Dictionary = _drafts[_slot]
 	if draft.is_empty():
-		var add := _button("Legg til en figur")
-		add.disabled = _locked
-		add.pressed.connect(_pick_slot.bind(_slot))
-		_options.add_child(add)
 		return
 	match _step:
 		0:
@@ -1142,7 +1271,7 @@ func _refresh_sheet() -> void:
 	_clear(_sheet_identity)
 	_clear(_sheet_header)
 	_clear(_sheet)
-	var draft: Dictionary = _drafts[_slot]
+	var draft: Dictionary = _drafts[_slot] if _candidate.is_empty() else _candidate
 	_portrait.visible = not draft.is_empty()
 	_turntable.visible = _portrait.visible
 	if draft.is_empty():
@@ -1271,6 +1400,8 @@ func _validate() -> void:
 	_strategy_button.tooltip_text = "Fullfør gruppa først." if _strategy_button.disabled else "Kampregler, gruppeplan og treningsarena"
 	if _locked:
 		_guidance.text = "Du kan bla i figurarkene mens ekspedisjonen pågår."
+	elif _picker.visible:
+		_guidance.text = "Velg en figur og legg den til på en ledig plass. Du kan endre navn og utstyr etterpå." if _drafts[_slot].is_empty() else "Bare den valgte plassen byttes. Figurens tidligere valg fjernes."
 	elif filled != ready.size():
 		_guidance.text = "Gi hver figur i gruppa et navn."
 	elif not complete:
@@ -1431,3 +1562,4 @@ func _reset_prestige_plan() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _loaded:
 		_refresh_roster()
+		_refresh_cards()

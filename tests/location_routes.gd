@@ -245,7 +245,8 @@ func _check_selection() -> void:
 	game.profile_path = path
 	root.add_child(game)
 	await process_frame
-	game._setup._starter.pressed.emit()
+	game._setup._cards.rogue.pressed.emit()
+	game._setup._recruit.pressed.emit()
 	game._setup._apply.pressed.emit()
 	_require(game._site_choice.item_count == 11, "selector includes original mine")
 	game._site_choice.select(8)

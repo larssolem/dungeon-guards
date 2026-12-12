@@ -20,9 +20,13 @@ Bruk knappene nederst til høyre i spillbildet. **Q** og **E** dreier kameraet 7
 
 Et trofé viser fullført rute eller vunnet oppdrag. Et flagg viser en vunnet etappe. Stjernen viser endringen i nivå, og kista teller beholdte funn eller oppdragsbonuser. Automatisk solgte eller demonterte gjenstander teller ikke som beholdte funn. Når flere etapper gjøres opp etter fravær, vises én samlet melding.
 
+## Bytt én figur
+
+Velg en besatt plass i **Figurverksted** og trykk **Velg ferdig figur**. Se på alternativene og velg **Erstatt** eller **Avbryt**. Ved bytte erstattes også den valgte figurens navn, utstyr og byggevalg. Resten av gruppa beholdes. Du kan bruke samme klasse flere ganger og gi hver figur sitt eget navn.
+
 ## Spilløkten
 
-1. Sett sammen gruppa i **Figurverksted**. Under **Samspill** kan du for eksempel la en vokter ta fronten og skape åpninger for en kriger.
+1. Velg en ledig plass i **Figurverksted**. Klikk på en av de 17 ferdige figurene for å se egenskaper og utstyr, og trykk **Legg til** under figurene. Du kan også velge **Lag egen figur**. Gjenta for opptil fire plasser og trykk **Bruk gruppa**. Under **Samspill** kan du for eksempel la en vokter ta fronten og skape åpninger for en kriger.
 2. Åpne [Taktikk og oppsett](poc.md#taktikk-og-oppsett) i **Figurverksted**. Lag kampregler per figur og en felles gruppeplan. Lagre et oppsett og sammenlign det med utkastet i **Treningsarena**.
 3. Velg en dungeon og start. Gruppa tar med seg skader mellom etappene. Etter seier eller retrett hviler den og starter neste forsøk med full helse.
 4. Bruk **Rapport** for å se hvem som tok skade, bidro med heling eller strevde med bossens redningskast. Prøv nye valg i figurverkstedet mens gruppa er ute.

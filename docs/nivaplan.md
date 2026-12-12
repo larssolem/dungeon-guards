@@ -2,7 +2,7 @@
 
 Når du når nivå 20, kan du velge [prestisje og planlegge neste runde](prestisje.md).
 
-Start med **Figurverksted → Last inn ferdig gruppe** hvis du ikke har en gruppe. Den enkleste måten å se hva klasseveien betyr på, er å teste den samme snikeren på to ruter gjennom Hvelvgang.
+Velg **Figurverksted → Ferdige figurer → Sniker → Legg til Eira Skifer** hvis du ikke har en gruppe. Den enkleste måten å se hva klasseveien betyr på, er å teste den samme snikeren på to ruter gjennom Hvelvgang.
 
 1. Velg snikeren og åpne **Bygg per nivå → Nivåplan 1–20**. Trykk **Fyll A**. Gjenta for de andre. Begge forslagene fyller ledige plasser fra nivå 2. De prioriterer hovedegenskapen og nye klassetalenter. B snur rekkefølgen ved like valg og prøver andre ferdigheter. Du kan veksle mellom A og B før du redigerer videre.
 2. Velg **Klasse → Låsespesialist** for snikeren. Under **Taktikk og oppsett → Kampregler** velger du **Fremst** for krigeren. Velg **Dristig** under **Gruppeplan**. Lagre oppsettet som «Skatt».

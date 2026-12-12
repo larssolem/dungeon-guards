@@ -197,7 +197,7 @@ func _workshop() -> void:
 	root.add_child(game)
 	await process_frame
 	var setup = game._setup
-	setup._load_starter()
+	setup.configure(Characters.starter_party(),false)
 	setup.focus_member(1,setup.LEVEL_STEP,2)
 	setup._toggle_plan()
 	setup._change_growth("class_2","second_runecaster")

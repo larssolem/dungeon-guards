@@ -22,7 +22,7 @@ Se [den samlede listen over evner og formler](abilities.md). Under **Opphav** ka
 
 ## Spill en dungeon
 
-1. Bruk **Last inn ferdig gruppe** og **Bruk gruppa**, eller bygg dine egne figurer. Med en eksisterende gruppe velger du **Til spillet** fra figurarket.
+1. Velg en figur under **Ferdige figurer**, trykk **Legg til** og så **Bruk gruppa**, eller velg **Lag egen figur**. Med en eksisterende gruppe velger du **Til spillet** fra figurarket.
 2. Velg **Dungeon** og en rute. **Forsiktig** forsøker en stille vei der det er mulig. **Dristig** går direkte. Begge må møte bossen.
 3. Velg **Til jeg stopper**, **Antall forsøk** eller **Til nivå**, og trykk **Start dungeon**. Et forsøk ender ved seier over bossen eller ved retrett. Nivåmålet sjekkes etter hver etappe.
 4. Åpne **Rapport** for å se resultatene. Du kan åpne **Figurverksted** underveis. **Lagre til neste runde** lar gruppa som allerede er ute fullføre forsøket med sitt opprinnelige oppsett.
@@ -46,7 +46,7 @@ Rapporten viser siste serie, inkludert retretter, XP, gull, gjenstander og bidra
 
 ## Taktikk og oppsett
 
-I **Figurverksted** velger du **Last inn ferdig gruppe** eller gjør ferdig nivå 1 for figurene dine. Åpne **Taktikk og oppsett** under gruppelista.
+I **Figurverksted** legger du til ferdige figurer én om gangen eller gjør ferdig nivå 1 for egne figurer. Åpne **Taktikk og oppsett** under gruppelista.
 
 ### Sammenlign to oppsett
 
@@ -95,7 +95,7 @@ Velg **Eventyr** øverst, deretter kapittel og oppdrag. Et hakemerke viser hvilk
 
 Prologen og de ti første eventyrene støtter lokal GM.
 
-1. Sett sammen inntil fire eventyrere i **Figurverksted**, eller trykk **Last inn ferdig gruppe** og deretter **Bruk gruppa**. Velg så **Forsiktig** eller **Dristig** taktikk.
+1. Sett sammen inntil fire eventyrere i **Figurverksted**. Velg en ferdig figur eller lag din egen for hver plass, og trykk **Bruk gruppa**. Velg så **Forsiktig** eller **Dristig** taktikk.
 2. Velg et oppdragssted ved siden av oppdragstittelen og trykk **Start ekspedisjonen**. Gruppa velger hvem som tar ferdighetssjekkene og løser kamp automatisk. Et mislykket forsøk i sjakten kan føre til en omvei gjennom hovedgangen.
 3. Bruk den første oppgraderingen når gruppa når nivå 2. **Låsesmedtrening** åpner sjakten for krigeren, **Våpenrune** gir +1 til angrep, og **Forsterket rustning** gir +1 til forsvar.
 4. Start en ny ekspedisjon. Du kan lukke vinduet etter at turen har startet. Ved neste åpning regnes fremdriften ut fra lagret starttid, og hver avsluttet tur betales ut én gang.

@@ -107,7 +107,7 @@ func _interface() -> void:
 	root.add_child(game)
 	await process_frame
 	var workshop = game._setup
-	workshop._load_starter()
+	workshop.configure(Characters.starter_party(),false)
 	workshop._strategy_button.pressed.emit()
 	var editor = workshop._editor
 	editor._add_rule(editor.party[0].rules,false)

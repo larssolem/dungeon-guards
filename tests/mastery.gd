@@ -163,7 +163,7 @@ func _workshop() -> void:
 	root.add_child(game)
 	await process_frame
 	var setup = game._setup
-	setup._load_starter()
+	setup.configure(Characters.starter_party(),false)
 	setup.focus_member(1,setup.LEVEL_STEP,20)
 	_check(setup._options.find_child("class_20",true,false).disabled, "locked by default")
 	setup._toggle_plan()
@@ -183,7 +183,9 @@ func _workshop() -> void:
 	_check(setup._drafts[1].path == "breaker" and not setup._drafts[1].growth.has("style_20"), "apply preview")
 	setup._restore_plan()
 	_check(setup._drafts[1].path == "duelist", "restore dependent choices")
-	setup._load_starter()
+	setup._choose.pressed.emit()
+	setup._cards.fighter.pressed.emit()
+	setup._recruit.pressed.emit()
 	setup.focus_member(1,setup.LEVEL_STEP,20)
 	setup._fill_plan(false)
 	setup._restore_plan()
