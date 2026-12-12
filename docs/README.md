@@ -22,6 +22,14 @@ Bruk knappene nederst til høyre i spillbildet. **Q** og **E** dreier kameraet 7
 
 Et trofé viser fullført rute eller vunnet oppdrag. Et flagg viser en vunnet etappe. Stjernen viser endringen i nivå, og kista teller beholdte funn eller oppdragsbonuser. Automatisk solgte eller demonterte gjenstander teller ikke som beholdte funn. Når flere etapper gjøres opp etter fravær, vises én samlet melding.
 
+## Lag en egen figur
+
+Velg en klasse på en ledig plass og trykk **Lag egen figur**. Du starter med den viste klassen, opphavet og bakgrunnen. Gi figuren et navn. Du kan endre valgene i valgfri rekkefølge.
+
+Åpne for eksempel **Klasse → Klassevei** for å sammenligne kortene. Haken viser gjeldende valg. Tallene for helse, forsvar og angrep viser endringen fra figuren i forhåndsvisningen. Ved mer enn seks alternativer kan du søke etter navn eller effekt. **Angre** gjenoppretter forrige kortvalg, inkludert valg som falt bort ved klassebytte.
+
+Tallene på fanene viser hvor mange obligatoriske valg som gjenstår på nivå 1. **Neste startvalg** går til det første som mangler. **Fyll ut startvalg** lar spillet fullføre resten.
+
 ## Bytt én figur
 
 Velg en besatt plass i **Figurverksted** og trykk **Velg ferdig figur**. Se på alternativene og velg **Erstatt** eller **Avbryt**. Ved bytte erstattes også den valgte figurens navn, utstyr og byggevalg. Resten av gruppa beholdes. Du kan bruke samme klasse flere ganger og gi hver figur sitt eget navn.

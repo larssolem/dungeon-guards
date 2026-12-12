@@ -13,7 +13,9 @@ godot --headless --import
 godot --path .
 ```
 
-Choose an empty party slot, preview a preset hero from any of the 17 classes, then click **Add**. You can also choose **Create your own**. Recruit up to four heroes and select **Use party**. Use **Q** and **E** to rotate, the mouse wheel to zoom, **0** to reset the camera, and **F8** to toggle cinema mode. **Esc** exits cinema mode.
+Choose an empty party slot, preview a preset hero from any of the 17 classes, then click **Add**. Choose **Create your own** to start with the class you just previewed. Select a category to compare cards and see changes to health, defense and attack. Search longer lists by name or effect. The tabs count remaining level-one choices. **Next starting choice** takes you to the first missing one, and **Fill starting choices** completes the rest.
+
+Recruit up to four heroes and select **Use party**. Use **Q** and **E** to rotate, the mouse wheel to zoom, **0** to reset the camera, and **F8** to toggle cinema mode. **Esc** exits cinema mode.
 
 [Spillguide på norsk](docs/README.md) · [Party tactics](docs/kampvalg.md) · [Test procedures](docs/visuell-kontroll.md)
 

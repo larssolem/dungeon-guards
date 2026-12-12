@@ -59,6 +59,7 @@ var sound: Node
 var _continue: Button
 var _choose: Button
 var _editor_panel: PanelContainer
+var _preview_panel: PanelContainer
 var _picker: PanelContainer
 var _cards := {}
 var _card_grid: GridContainer
@@ -76,6 +77,17 @@ var _guidance: Label
 var _slot_buttons: Array[Button] = []
 var _tabs: Array[Button] = []
 var _options: VBoxContainer
+var _option_scroll: ScrollContainer
+var _group_grid: GridContainer
+var _gallery: VBoxContainer
+var _groups := {}
+var _active_group := ""
+var _page := Vector3i(-1, -1, -1)
+var _search: LineEdit
+var _search_group := ""
+var _next_start: Button
+var _missing := {}
+var _undo_button: Button
 var _sheet_identity: VBoxContainer
 var _sheet_header: VBoxContainer
 var _sheet: VBoxContainer
@@ -101,7 +113,9 @@ func _ready() -> void:
 	var title_block := _stack(heading, 1)
 	title_block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_block.add_child(_label("Figurverksted", 32))
-	title_block.add_child(_label("Sett sammen gruppa og se hva hver eventyrer bidrar med.", 14, MUTED))
+	var subtitle := _label("Sett sammen gruppa og sammenlign figurene.", 14, MUTED)
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_block.add_child(subtitle)
 	_choose = _button("Velg ferdig figur")
 	_choose.icon = Art.icon("party")
 	_choose.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -114,6 +128,7 @@ func _ready() -> void:
 	heading.add_child(book)
 	if sound and sound.has_signal("camp_requested"):
 		var help := _button("Leir")
+		help.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		help.pressed.connect(func(): sound.camp_requested.emit())
 		heading.add_child(help)
 	Language.picker(heading)
@@ -131,6 +146,7 @@ func _ready() -> void:
 	page.add_child(scroll)
 	_layout = BoxContainer.new()
 	_layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_layout.add_theme_constant_override("separation", 13)
 	scroll.add_child(_layout)
 	resized.connect(_fit_layout)
@@ -143,6 +159,9 @@ func _ready() -> void:
 	_guidance.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	footer.add_child(_guidance)
+	_next_start = _button("")
+	_next_start.pressed.connect(_go_to_missing)
+	footer.add_child(_next_start)
 	_apply = _button("Bruk gruppa", true)
 	_apply.icon = Art.icon("party", 20, INK)
 	_apply.custom_minimum_size = Vector2(166, 43)
@@ -236,7 +255,9 @@ func show_save_failure() -> void:
 
 
 func _fit_layout() -> void:
-	_layout.vertical = size.x < 1000
+	_layout.vertical = size.x < 1150
+	for panel in [_picker, _editor_panel, _preview_panel]:
+		panel.custom_minimum_size.y = 560 if _layout.vertical else 0
 	_card_grid.columns = 3 if size.x >= 1180 or _layout.vertical else 2
 
 
@@ -312,15 +333,28 @@ func _close_strategy(apply: bool) -> void:
 	_refresh()
 
 
+func _scroll_area(parent: Control) -> ScrollContainer:
+	var area := ScrollContainer.new()
+	area.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	area.follow_focus = true
+	parent.add_child(area)
+	return area
+
+
 func _build_picker() -> void:
 	_picker = _panel(_layout)
 	_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var stack := _stack(_picker, 9)
-	stack.add_child(_label("Ferdige figurer", 19, GOLD))
+	var heading := _row(stack, 8)
+	var title := _label("Ferdige figurer", 19, GOLD)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(title)
 	_card_grid = GridContainer.new()
 	_card_grid.add_theme_constant_override("h_separation", 6)
 	_card_grid.add_theme_constant_override("v_separation", 6)
-	stack.add_child(_card_grid)
+	_card_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll_area(stack).add_child(_card_grid)
 	for build: String in Characters.CLASSES:
 		var card := _button("")
 		card.custom_minimum_size = Vector2(155, 62)
@@ -335,11 +369,11 @@ func _build_picker() -> void:
 	_custom = _button("Lag egen figur")
 	_custom.icon = Art.icon("forge",18)
 	_custom.pressed.connect(_create_custom)
-	_card_grid.add_child(_custom)
+	heading.add_child(_custom)
 	_cancel = _button("Avbryt")
 	_cancel.icon = Art.icon("back",18)
 	_cancel.pressed.connect(func(): _pick_slot(_slot))
-	_card_grid.add_child(_cancel)
+	heading.add_child(_cancel)
 	_description = _label("", 14, MUTED)
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_description.custom_minimum_size.y = 42
@@ -356,12 +390,18 @@ func _build_editor() -> void:
 	_editor_panel = panel
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.custom_minimum_size.x = 356
-	var stack := _stack(panel, 12)
+	var stack := _stack(panel, 7)
 	var label_row := _row(stack, 8)
-	var name_label := _label("Navn", 14, MUTED)
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label_row.add_child(name_label)
+	_undo_button = _button("Angre")
+	_undo_button.pressed.connect(_restore_plan)
+	label_row.add_child(_undo_button)
+	_name_input = LineEdit.new()
+	_name_input.max_length = 32
+	_name_input.placeholder_text = "Navn på eventyreren"
+	_name_input.custom_minimum_size.y = 39
+	_name_input.text_changed.connect(_rename)
+	_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label_row.add_child(_name_input)
 	_complete_start = _button("Fyll ut startvalg")
 	_complete_start.custom_minimum_size.y = 31
 	_complete_start.tooltip_text = "Fyller ut manglende opphav, klassevei, økninger, trening og talenter på nivå 1."
@@ -371,24 +411,24 @@ func _build_editor() -> void:
 	_remove.custom_minimum_size.y = 31
 	_remove.pressed.connect(_remove_draft)
 	label_row.add_child(_remove)
-	_name_input = LineEdit.new()
-	_name_input.max_length = 32
-	_name_input.placeholder_text = "Navn på eventyreren"
-	_name_input.custom_minimum_size.y = 39
-	_name_input.text_changed.connect(_rename)
-	stack.add_child(_name_input)
 	var tabs := _row(stack, 7)
 	for title in ["Identitet", "Klasse", "Trening", "Talenter", "Utstyr", "Samspill"]:
 		var button := _button(title)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		button.set_meta("title", title)
 		button.pressed.connect(_pick_step.bind(_tabs.size()))
 		tabs.add_child(button)
 		_tabs.append(button)
-	_options = _stack(stack, 9)
+	_option_scroll = _scroll_area(stack)
+	_option_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+	_options = _stack(_option_scroll, 9)
+	_options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 func _build_sheet() -> void:
 	var panel := _panel(_layout, PANEL, BORDER)
+	_preview_panel = panel
 	panel.custom_minimum_size.x = 338
 	var stack := _stack(panel, 8)
 	stack.add_child(_label("Forhåndsvisning", 19, GOLD))
@@ -405,17 +445,14 @@ func _build_sheet() -> void:
 	_turntable.value = -24
 	_turntable.value_changed.connect(func(angle: float) -> void: _portrait.compare(deg_to_rad(angle)))
 	stack.add_child(_turntable)
-	_sheet_header = _stack(stack, 6)
-	_sheet = _stack(stack, 7)
-
-
-func _new_draft() -> Dictionary:
-	var person := Characters.example("rogue", false)
-	person.name = ""
-	return person
+	var details := _stack(_scroll_area(stack), 8)
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sheet_header = _stack(details, 6)
+	_sheet = _stack(details, 7)
 
 
 func _pick_slot(index: int) -> void:
+	_active_group = ""
 	_slot = index
 	if _step not in [LEVEL_STEP,PRESTIGE_STEP] or _drafts[index].is_empty():
 		_step = 0
@@ -427,6 +464,7 @@ func _pick_slot(index: int) -> void:
 
 func _pick_step(index: int) -> void:
 	_candidate = {}
+	_active_group = ""
 	_step = index
 	_level_filter = 0
 	_refresh()
@@ -532,7 +570,9 @@ func _refresh_cards() -> void:
 func _create_custom() -> void:
 	if _locked or not _drafts[_slot].is_empty():
 		return
-	_set_character(_new_draft())
+	var person := Characters.example(_candidate.get("build","rogue"), false)
+	person.name = ""
+	_set_character(person)
 	_name_input.grab_focus()
 
 
@@ -546,6 +586,7 @@ func _set_character(person: Dictionary) -> void:
 	_suggestions.erase(_slot)
 	_dirty = true
 	_drafts[_slot] = person
+	_active_group = ""
 	_step = 0
 	_level_filter = 0
 	_candidate = {}
@@ -567,6 +608,8 @@ func _rename(value: String) -> void:
 		return
 	_dirty = true
 	_drafts[_slot].name = value
+	if _undo.has(_slot):
+		_undo[_slot].name = value
 	_refresh_roster()
 	_refresh_sheet()
 	_validate()
@@ -578,7 +621,18 @@ func _change(key: String, value: String) -> void:
 	var draft: Dictionary = _drafts[_slot]
 	if draft.get(key, "") == value:
 		return
-	var before := draft.duplicate(true)
+	_review(draft, _with_choice(key, value, false), key)
+
+
+# Card comparisons and applied choices must prune the same dependent choices.
+func _with_choice(key: String, value: String, growth: bool) -> Dictionary:
+	var draft: Dictionary = _drafts[_slot].duplicate(true)
+	if growth:
+		var choices: Dictionary = draft.get("growth", {})
+		choices[key] = value
+		draft.growth = choices
+		_prune_growth(draft)
+		return draft
 	if Options.SPELL_SLOTS.has(key):
 		var fallback: Dictionary = draft.get("previous_spells",{})
 		var old: String = draft.get(key,"")
@@ -616,7 +670,7 @@ func _change(key: String, value: String) -> void:
 		if draft.get("creation") != "abc" and not Characters.valid_option(value, "boost", draft.get("boost", "")):
 			draft.boost = "constitution"
 	_prune_growth(draft)
-	_review(before, draft, key)
+	return draft
 
 
 func _prune_growth(draft: Dictionary) -> void:
@@ -629,13 +683,7 @@ func _prune_growth(draft: Dictionary) -> void:
 func _change_growth(slot: String, id: String) -> void:
 	if _locked:
 		return
-	var draft: Dictionary = _drafts[_slot]
-	var before := draft.duplicate(true)
-	var choices: Dictionary = draft.get("growth", {})
-	choices[slot] = id
-	draft.growth = choices
-	_prune_growth(draft)
-	_review(before, draft, slot)
+	_review(_drafts[_slot], _with_choice(slot, id, true), slot)
 
 
 func _review(before: Dictionary, after: Dictionary, changed: String) -> void:
@@ -724,7 +772,10 @@ func _refresh() -> void:
 		_name_input.text = draft.get("name", "")
 	_name_input.editable = not _locked and not draft.is_empty()
 	_remove.visible = not draft.is_empty() and not _locked
-	_complete_start.visible = not _locked and draft.get("creation") == "abc" and not Characters.creation_complete(draft)
+	_complete_start.visible = not _locked and draft.get("creation") == "abc"
+	_complete_start.disabled = Characters.creation_complete(draft)
+	_undo_button.visible = not _locked and _step != LEVEL_STEP
+	_undo_button.disabled = not _undo.has(_slot)
 	if not _picker.visible:
 		_show_options()
 	_refresh_roster()
@@ -765,7 +816,16 @@ func _refresh_roster() -> void:
 
 
 func _show_options() -> void:
+	var page := Vector3i(_slot, _step, _level_filter)
+	var query := ""
+	if page != _page or _active_group.is_empty():
+		_option_scroll.scroll_vertical = 0
+	elif is_instance_valid(_search) and _search.visible and _search_group == _active_group:
+		query = _search.text
 	_clear(_options)
+	_groups.clear()
+	_group_grid = null
+	_gallery = null
 	for i in range(_tabs.size()):
 		Art.tab(_tabs[i], i == _step)
 	var draft: Dictionary = _drafts[_slot]
@@ -773,12 +833,12 @@ func _show_options() -> void:
 		return
 	match _step:
 		0:
-			_choices("Opphav", "origin", Characters.ORIGINS, Characters.ORIGINS.keys(), draft)
+			_option("Opphav", "origin", Characters.ORIGINS, Characters.ORIGINS.keys(), draft, false)
 			var heritages := _matching(Options.HERITAGES, "origin", draft.get("origin", ""))
 			_option("Arv", "heritage", Options.HERITAGES, heritages, draft)
 			_option("Bakgrunn", "background", Characters.BACKGROUNDS, Characters.BACKGROUNDS.keys(), draft)
 		1:
-			_choices("Klasse", "build", Characters.CLASSES, Characters.CLASSES.keys(), draft)
+			_option("Klasse", "build", Characters.CLASSES, Characters.CLASSES.keys(), draft, false)
 			_option("Klassevei", "path", Options.PATHS, _matching(Options.PATHS, "build", draft.build), draft)
 			_option("Klasseteknikk", "technique", Techniques.ALL, _matching(Techniques.ALL, "build", draft.build), draft)
 			if Characters.can_study(draft):
@@ -874,6 +934,16 @@ func _show_options() -> void:
 			_options.add_child(hint)
 			_option("Første segl", "sigil_a", Tactics.SIGILS, _sigils, draft)
 			_option("Andre segl", "sigil_b", Tactics.SIGILS, _sigils, draft)
+	_page = Vector3i(_slot, _step, _level_filter)
+	if not _groups.is_empty():
+		if not _groups.has(_active_group):
+			query = ""
+			_active_group = _groups.keys()[0]
+			for key in _groups:
+				if not _groups[key].button.disabled and (not _groups[key].growth or _groups[key].selected.is_empty()):
+					_active_group = key
+					break
+		_open_group(_active_group, query)
 
 
 func _secondary_options(draft: Dictionary) -> void:
@@ -905,9 +975,7 @@ func _secondary_menu(draft: Dictionary, title: String, key: String, catalog: Dic
 	for id in ids:
 		available[id] = ""
 	var selected: String = draft.get(key,"")
-	var select := _option_menu(title,catalog,available,selected if ids.has(selected) else fallback,false)
-	select.name = key
-	select.item_selected.connect(func(index: int): _change(key,select.get_item_metadata(index)))
+	_group(title, key, catalog, available, selected if ids.has(selected) else fallback, false)
 
 
 func _matching(catalog: Dictionary, field: String, value: String) -> Array:
@@ -925,18 +993,14 @@ func _option(title: String, key: String, catalog: Dictionary, ids: Array, draft:
 			available[id] = "Krever nivå %d" % catalog[id].level
 		elif Loot.SLOTS.has(key) and not Loot.can_equip(draft,key,id):
 			available[id] = "Kun én legendarisk gjenstand"
-		elif key == "background" or Characters.valid_option(draft.build, key, id, draft):
+		elif key in ["build", "background"] or Characters.valid_option(draft.build, key, id, draft):
 			available[id] = ""
 		else:
 			available[id] = "Allerede valgt" if key.begins_with("spell_") or key.begins_with("sigil_") else "Maks +4 ved start"
 	var current: String = draft.get(key, "")
 	if key == "kit" and current.is_empty():
 		current = Characters.CLASSES[draft.build].kits[0]
-	var select := _option_menu(title, catalog, available, current, clearable)
-	if key in ["role", "move", "priority"]:
-		select.set_item_text(0, {"role":"Fleksibel", "move":"Dobbeltangrep", "priority":"Heling først"}[key])
-	select.disabled = select.disabled or ids.is_empty()
-	select.item_selected.connect(func(index: int) -> void: _change(key, select.get_item_metadata(index)))
+	_group(title, key, catalog, available, current, clearable)
 
 
 func _show_progression(draft: Dictionary, training_tab: bool, combined := false) -> void:
@@ -1012,7 +1076,6 @@ func _show_progression(draft: Dictionary, training_tab: bool, combined := false)
 		_options.add_child(_label("Åpnes når gruppa når nivå %d." % _level_filter, 13, MUTED))
 	if training_tab:
 		_show_level_training(draft)
-	var boost_grid: GridContainer
 	for slot: Array in slots:
 		if slot[1] != _level_filter or (not combined and (slot[2] in Options.TRAINING_KINDS) != training_tab):
 			continue
@@ -1046,15 +1109,6 @@ func _show_progression(draft: Dictionary, training_tab: bool, combined := false)
 			if slot[0] == "background_a" and not current.creation.background.is_empty() and not current.creation.background.has(id):
 				continue
 			available[id] = Options.restriction(draft, slot, id, current)
-		var grid: GridContainer
-		if slot[2] in Options.BOOST_KINDS:
-			if boost_grid == null:
-				boost_grid = GridContainer.new()
-				boost_grid.columns = 2
-				boost_grid.add_theme_constant_override("h_separation", 8)
-				boost_grid.add_theme_constant_override("v_separation", 7)
-				_options.add_child(boost_grid)
-			grid = boost_grid
 		if slot[2] == "class" and slot[1] >= 2:
 			var hint := _label("Biklasse koster ett klassevalg. Du kan deretter lære trefftalenter fra biklassen opp til halve figurnivået.",13,MUTED)
 			hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1062,7 +1116,7 @@ func _show_progression(draft: Dictionary, training_tab: bool, combined := false)
 		if slot[2] == "style":
 			_style_options(slot,available,active.choices.get(slot[0],""))
 		else:
-			_add_growth_option(slot, catalog, available, active.choices.get(slot[0], ""), grid)
+			_add_growth_option(slot, catalog, available, active.choices.get(slot[0], ""))
 
 
 func _style_options(slot: Array, available: Dictionary, selected: String) -> void:
@@ -1152,132 +1206,233 @@ func _rank_growth(build: String, level: int) -> PackedStringArray:
 	return changes
 
 
-func _add_growth_option(slot: Array, catalog: Dictionary, available: Dictionary, selected: String, grid: GridContainer) -> void:
+func _add_growth_option(slot: Array, catalog: Dictionary, available: Dictionary, selected: String) -> void:
 	var title: String = Options.KIND_LABELS[slot[2]]
 	var fixed: bool = slot[0] == "ancestry_a" and available.size() == 1
 	if slot[2] == "train" or slot[2] in Options.BOOST_KINDS:
 		var letter: String = String(slot[0]).right(1)
 		var position := Options.TRAINING_LETTERS.find(letter) + 1
 		title += " %d" % maxi(1, position)
-	var select := _option_menu(title, catalog, available, selected, not fixed, grid)
-	select.name = slot[0]
-	select.disabled = select.disabled or fixed or _level_filter > _limit() or available.is_empty()
-	select.item_selected.connect(func(index: int) -> void: _change_growth(slot[0], select.get_item_metadata(index)))
+	_group(title, slot[0], catalog, available, selected, not fixed, true, fixed or _level_filter > _limit())
 
 
-func _option_menu(title: String, catalog: Dictionary, available: Dictionary, selected: String,
-		clearable := true, grid: GridContainer = null) -> OptionButton:
-	var row: BoxContainer = _stack(grid, 3) if grid != null else _row(_options, 8)
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var caption := _label(title, 13 if grid != null else 14, INK)
-	caption.custom_minimum_size.x = 0 if grid != null else 141
-	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	caption.custom_minimum_size.y = 20 if grid != null else 34
-	caption.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(caption)
-	var choices := _stack(row, 3)
-	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var menu := OptionButton.new()
-	menu.fit_to_longest_item = false
-	menu.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	menu.custom_minimum_size = Vector2(125, 34)
-	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	menu.add_theme_font_size_override("font_size", 13)
-	menu.add_theme_stylebox_override("normal", _style(Art.WELL, BORDER, 8))
-	menu.add_theme_stylebox_override("hover", _style(Color("#243d50"), GOLD, 8))
-	menu.disabled = _locked
-	if clearable:
-		menu.add_item("Ingen valgt" if not available.is_empty() else "Ingen tilgjengelige valg")
-		menu.set_item_metadata(0, "")
-	for id: String in available:
-		var item: Dictionary = catalog[id]
-		var reason: String = available[id]
-		var index := menu.item_count
-		var option_title: String = item.title
-		if item.has("build") and item.get("kind") == "class" and item.build != _drafts[_slot].build:
-			option_title = Characters.CLASSES[item.build].title + " · " + option_title
-		if catalog == Loot.ITEMS:
-			option_title += " · " + Loot.SETS[Loot.set_id(id)].title
-		if Loot.legendary(id):
-			option_title += " · Legendarisk"
-		if item.has("abbr"):
-			option_title = "%s · %s" % [item.abbr, item.title]
-		if item.get("kind") == "archetype":
-			option_title += " · arketype"
-		if item.has("school"):
-			option_title += " · " + Options.Schools.ALL[item.school].title
-		if item.get("kind") in ["attack", "heal", "ward"]:
-			option_title += " · grad %d" % int(item.get("rank", 1))
-			if item.has("cost") or item.has("gain"):
-				option_title += " · %+d" % (int(item.get("gain",0)) - int(item.get("cost",0)))
-		menu.add_item(option_title if reason.is_empty() else "%s · %s" % [option_title, reason])
-		menu.set_item_metadata(index, id)
-		menu.set_item_disabled(index, not reason.is_empty())
-		menu.set_item_tooltip(index, item.get("effect", "") if reason.is_empty() else reason)
-		if id == selected:
-			menu.select(index)
-	choices.add_child(menu)
-	if catalog.has(selected):
-		var effect: String = catalog[selected].get("effect", "")
-		if not effect.is_empty() and grid == null:
-			var note := _label(effect, 12, MINT)
-			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			choices.add_child(note)
-		elif not effect.is_empty():
-			menu.tooltip_text = effect
-	return menu
+# Each category shows its current pick. Only the open category builds its cards.
+func _group(title: String, key: String, catalog: Dictionary, available: Dictionary, selected: String,
+		clearable: bool, growth := false, fixed := false) -> void:
+	if _group_grid == null:
+		_group_grid = GridContainer.new()
+		_group_grid.columns = 3
+		_options.add_child(_group_grid)
+		_gallery = _stack(_options, 8)
+	var fallback: String = {"role":"Fleksibel", "move":"Dobbeltangrep", "priority":"Heling først"}.get(key, "Ingen valgt")
+	var summary: String = catalog.get(selected, {}).get("title", fallback)
+	if available.is_empty():
+		summary = "Ingen tilgjengelige valg"
+	var button := _button(title + "\n" + summary)
+	button.name = key
+	button.tooltip_text = title + " · " + summary
+	button.add_theme_font_size_override("font_size", 13)
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.disabled = available.is_empty() or fixed or _locked
+	button.pressed.connect(_open_group.bind(key))
+	_group_grid.add_child(button)
+	_groups[key] = {"title":title, "catalog":catalog, "available":available, "selected":selected,
+		"clearable":clearable, "growth":growth, "button":button, "fallback":fallback}
 
 
-func _choices(title: String, key: String, catalog: Dictionary, ids: Array, draft: Dictionary) -> void:
-	var heading := _row(_options, 8)
-	var caption := _label(title, 17, GOLD)
-	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	heading.add_child(caption)
+func _open_group(key: String, filter_text := "") -> void:
+	_active_group = key
+	_clear(_gallery)
+	for id in _groups:
+		_tint_button(_groups[id].button, id == key)
+	var group: Dictionary = _groups[key]
+	var heading := _row(_gallery, 6)
+	heading.custom_minimum_size.y = 38
+	var title := _label(group.title + "  ·  " + str(group.available.size()), 17, GOLD)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	heading.add_child(title)
 	if key == "build":
 		var preset := _button("Last klasseeksempel")
-		preset.custom_minimum_size.y = 29
-		preset.add_theme_font_size_override("font_size", 12)
 		preset.tooltip_text = "Fyller inn et ferdig klasseeksempel på nivå 1. Beholder navnet og senere valg som fortsatt passer."
 		preset.disabled = _locked
 		preset.pressed.connect(_load_example)
 		heading.add_child(preset)
+	var choose := _change_growth if group.growth else _change
+	if group.clearable:
+		var clear := _button("Fjern valg" if group.fallback == "Ingen valgt" else group.fallback)
+		clear.disabled = group.button.disabled or group.selected.is_empty()
+		clear.pressed.connect(choose.bind(key, ""))
+		heading.add_child(clear)
+	var search := LineEdit.new()
+	_search = search
+	_search_group = key
+	search.placeholder_text = "Søk etter navn eller effekt"
+	search.clear_button_enabled = true
+	search.visible = group.available.size() > 6
+	_gallery.add_child(search)
 	var grid := GridContainer.new()
+	grid.name = "ChoiceCards"
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 7)
 	grid.add_theme_constant_override("v_separation", 7)
-	_options.add_child(grid)
-	for id: String in ids:
-		var entry: Dictionary = catalog[id]
-		var button := _button("")
-		button.custom_minimum_size.y = 66 if key == "build" else 55
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var detail: String = entry.get("effect", entry.get("description", ""))
-		var inactive := key == "boost" and not Characters.valid_option(draft.build, key, id)
-		button.disabled = _locked or inactive
-		button.pressed.connect(_change.bind(key, id))
-		_tint_button(button, draft.get(key, "") == id)
-		var content := VBoxContainer.new()
-		content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		content.offset_left = 11
-		content.offset_right = -11
-		content.offset_top = 7
-		content.offset_bottom = -7
-		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		button.add_child(content)
-		var card_title: String = entry.title
-		if key == "build":
-			card_title = "%s · %s" % [entry.title, Characters.ATTRIBUTES[entry.key].abbr]
-		if draft.get(key, "") == id:
-			card_title = "✓  " + card_title
-		content.add_child(_label(card_title, 14, MUTED if inactive else INK))
-		var note := _label("Klassens hovedegenskap" if inactive else detail, 12, MUTED)
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		content.add_child(note)
-		content.minimum_size_changed.connect(func():
-			button.custom_minimum_size.y = maxf(55,content.get_combined_minimum_size().y + 14))
-		button.tooltip_text = entry.title + " · " + detail
-		grid.add_child(button)
+	_gallery.add_child(grid)
+	var baseline := _preview_stats(_drafts[_slot])
+	var comparisons := {}
+	for id: String in group.available:
+		var item: Dictionary = group.catalog[id]
+		var reason: String = group.available[id]
+		var card := _choice_card(key, id, item, _choice_title(group.catalog, id), reason, group.selected == id)
+		card.disabled = group.button.disabled or not reason.is_empty()
+		if not card.disabled and id != group.selected and not Options.SPELL_SLOTS.has(key):
+			var preview := _preview_stats(_with_choice(key, id, group.growth))
+			var delta := _comparison(baseline, preview)
+			if not delta.is_empty():
+				comparisons[id] = delta
+		card.pressed.connect(_pick_card.bind(card, choose, key, id))
+		grid.add_child(card)
+	# Keep space for the comparison even on the selected card.
+	if not comparisons.is_empty():
+		for id: String in group.available:
+			if group.available[id].is_empty():
+				var content := grid.get_node("Choice_" + id + "/Content")
+				_card_line(content, comparisons.get(id, " "), 12, INK)
+	var empty := _label("Ingen treff", 14, MUTED)
+	empty.visible = group.available.is_empty()
+	_gallery.add_child(empty)
+	search.text_changed.connect(func(query: String):
+		query = query.strip_edges()
+		var matches := 0
+		for card: Button in grid.get_children():
+			card.visible = query.is_empty() or card.tooltip_text.findn(query) >= 0
+			matches += int(card.visible)
+		empty.visible = matches == 0)
+	if not filter_text.is_empty():
+		search.text = filter_text
+		search.text_changed.emit(filter_text)
+
+
+func _pick_card(card: Button, choose: Callable, key: String, id: String) -> void:
+	# Changing class can add spell slots above the cards. Keep the clicked row
+	# under the pointer even when the new layout has a different height.
+	var position_y := card.global_position.y
+	var card_name := card.name
+	choose.call(key, id)
+	if not _gallery or key != _active_group:
+		return
+	var replacement := _gallery.get_node_or_null("ChoiceCards/" + String(card_name)) as Button
+	if not replacement or replacement == card:
+		return
+	var align := func():
+		if is_instance_valid(replacement) and replacement.is_visible_in_tree():
+			_option_scroll.scroll_vertical = roundi(replacement.global_position.y - _options.position.y - position_y)
+	var grid := replacement.get_parent() as GridContainer
+	grid.sort_children.connect(align, CONNECT_DEFERRED)
+	await get_tree().process_frame
+	if is_instance_valid(grid):
+		grid.sort_children.disconnect(align)
+
+
+func _reveal_choices() -> void:
+	if not _gallery:
+		return
+	# On crowded pages keep the active heading and at least two rows of cards in view.
+	_option_scroll.scroll_vertical = maxi(0, int(_gallery.position.y - _option_scroll.size.y + 315))
+
+
+func _choice_title(catalog: Dictionary, id: String) -> String:
+	var item: Dictionary = catalog[id]
+	var option_title: String = item.title
+	if item.has("build") and item.get("kind") == "class" and item.build != _drafts[_slot].build:
+		option_title = Characters.CLASSES[item.build].title + " · " + option_title
+	if catalog == Loot.ITEMS:
+		option_title += " · " + Loot.SETS[Loot.set_id(id)].title
+	if Loot.legendary(id):
+		option_title += " · Legendarisk"
+	if item.has("abbr"):
+		option_title = "%s · %s" % [item.abbr, item.title]
+	if item.get("kind") == "archetype":
+		option_title += " · arketype"
+	if item.has("school"):
+		option_title += " · " + Options.Schools.ALL[item.school].title
+	if item.get("kind") in ["attack", "heal", "ward"]:
+		option_title += " · grad %d" % int(item.get("rank", 1))
+		if item.has("cost") or item.has("gain"):
+			option_title += " · %+d" % (int(item.get("gain",0)) - int(item.get("cost",0)))
+	return option_title
+
+
+func _choice_card(key: String, id: String, item: Dictionary, title: String, reason: String, picked: bool) -> Button:
+	var card := _button("", picked)
+	card.name = "Choice_" + id
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var content := VBoxContainer.new()
+	content.name = "Content"
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.offset_left = 11
+	content.offset_right = -11
+	content.offset_top = 9
+	content.offset_bottom = -9
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(content)
+	var top := _row(content, 8)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var detail: String = item.get("effect", item.get("description", ""))
+	var subtitle := ""
+	var draft: Dictionary = _drafts[_slot]
+	if key in ["build", "origin"]:
+		var bust := CharacterPortrait.Bust.new()
+		bust.custom_minimum_size = Vector2(44, 44)
+		bust.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(bust)
+		bust.ready.connect(bust.show_build.bind(id if key == "build" else draft.build,
+			id if key == "origin" else draft.get("origin","")), CONNECT_ONE_SHOT)
+	if key == "build":
+		subtitle = item.role + " · " + Characters.ATTRIBUTES[item.key].abbr
+	elif key == "origin" and draft.get("creation") == "abc":
+		subtitle = "%d HP · +1 %s" % [item.hp, Characters.ATTRIBUTES[item.boost].abbr]
+	elif key == "background" and draft.get("creation") == "abc":
+		subtitle = Characters.SKILLS[item.skill].title + " · " + Characters.ATTRIBUTES[item.boosts[0]].abbr + " / " + Characters.ATTRIBUTES[item.boosts[1]].abbr
+	elif item.has("attribute") and Characters.ATTRIBUTES.has(item.attribute):
+		subtitle = Characters.ATTRIBUTES[item.attribute].title
+	var lines := _stack(top, 2)
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_line(lines, title, 15, MINT if picked else INK)
+	var mark := _label("✓" if picked else "", 14, MINT)
+	mark.custom_minimum_size.x = 13
+	top.add_child(mark)
+	_card_line(lines, subtitle, 12, GOLD)
+	_card_line(content, detail, 13, MUTED)
+	_card_line(content, reason, 13, GOLD)
+	card.tooltip_text = tr(title) + " · " + tr(subtitle) + " " + tr(detail) + " " + tr(reason)
+	content.minimum_size_changed.connect(func():
+		card.custom_minimum_size.y = maxf(64, content.get_combined_minimum_size().y + 18))
+	return card
+
+
+func _preview_stats(draft: Dictionary) -> Dictionary:
+	var level := _level_filter if _planner and _level_filter > 0 else _level
+	return Expedition.stats(draft.build, level, _training, draft.background, draft, _prestige)
+
+
+func _comparison(current: Dictionary, preview: Dictionary) -> String:
+	var changes := PackedStringArray()
+	for metric in [["hp", "Helse"], ["armor", "Forsvar"], ["strike", "Angrep"]]:
+		var delta: int = preview[metric[0]] - current[metric[0]]
+		if delta:
+			changes.append("%s %+d" % [metric[1], delta])
+	return "  ·  ".join(changes)
+
+
+func _card_line(parent: Control, value: String, font_size: int, color: Color) -> void:
+	if value.is_empty():
+		return
+	var line := _label(value, font_size, color)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(line)
 
 
 func _refresh_sheet() -> void:
@@ -1294,10 +1449,14 @@ func _refresh_sheet() -> void:
 	_portrait.show_build(draft.build,draft.get("origin",""),draft)
 	_portrait.compare(deg_to_rad(_turntable.value))
 	var name: String = draft.get("name", "").strip_edges()
-	var identity := _label(name if not name.is_empty() else "Ny eventyrer", 26)
+	var identity := _label(name if not name.is_empty() else "Ny eventyrer", 21)
+	identity.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	identity.max_lines_visible = 2
+	identity.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	identity.tooltip_text = name
+	identity.mouse_filter = Control.MOUSE_FILTER_PASS
 	if not name.is_empty():
 		identity.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	identity.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_sheet_identity.add_child(identity)
 	var preview := _level_filter if _planner and _level_filter > 0 else _level
 	var tags := PackedStringArray([entry.title, ("Plan · Nivå %d" if _planner else "Nivå %d") % preview])
@@ -1307,7 +1466,7 @@ func _refresh_sheet() -> void:
 	var meta := _label(" · ".join(tags), 13, MUTED)
 	meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sheet_identity.add_child(meta)
-	var calculated := Expedition.stats(draft.build, preview, _training, draft.background, draft, _prestige)
+	var calculated := _preview_stats(draft)
 	if _prestige > 0:
 		var orders := _label(Prestige.summary(calculated.prestige),13,GOLD)
 		orders.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1399,7 +1558,40 @@ func _sheet_detail(title: String, effect: String) -> void:
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sheet.add_child(detail)
 
+func _start_choices(draft: Dictionary) -> Dictionary:
+	var pending := {}
+	if draft.get("creation") != "abc":
+		return pending
+	for key in ["origin", "heritage", "background", "path"]:
+		if draft.get(key, "").is_empty():
+			pending[key] = 1 if key == "path" else 0
+	var state := Characters.advancement(draft, 1)
+	for slot: Array in Options.slots_for(draft):
+		if slot[1] == 1 and Options.active_slot(slot, state) and not state.choices.has(slot[0]):
+			pending[slot[0]] = 2 if slot[2] in Options.TRAINING_KINDS else 3
+	return pending
+
+
+func _go_to_missing() -> void:
+	if _missing.is_empty() or _locked:
+		return
+	_active_group = _missing.keys()[0]
+	_step = _missing[_active_group]
+	_level_filter = 1 if _step >= 2 else 0
+	_refresh()
+	if _gallery:
+		_gallery.resized.connect(_reveal_choices, CONNECT_ONE_SHOT)
+
+
 func _validate() -> void:
+	_missing = _start_choices(_drafts[_slot])
+	for index in _tabs.size():
+		var count := _missing.values().count(index)
+		var tab := _tabs[index]
+		tab.text = tab.get_meta("title") + (" · %d" % count if count else "")
+	_next_start.visible = not _locked and not _picker.visible and not _missing.is_empty()
+	if _next_start.visible:
+		_next_start.text = tr("Neste startvalg") + "  ·  %d  →" % _missing.size()
 	_apply.text = "Bruk gruppa" if _source.is_empty() else "Lagre gruppa"
 	if _planning:
 		_apply.text = "Lagre til neste runde"
@@ -1576,3 +1768,6 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _loaded:
 		_refresh_roster()
 		_refresh_cards()
+		if not _picker.visible:
+			_show_options.call_deferred()
+		_validate()

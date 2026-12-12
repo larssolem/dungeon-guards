@@ -2,6 +2,8 @@ extends RefCounted
 
 # Source strings are also the Norwegian Bokmål translation.
 const TEXT := {
+	"Neste startvalg":"Next starting choice",
+	"Søk etter navn eller effekt":"Search by name or effect",
 	"Hent uten magisk utstyr og segl":"Load without magic gear and seals",
 	"For mye data for én kode. Eksporten ble avbrutt.":"Too much data for a single code. Export cancelled.",
 	"Kunne ikke lagre profilvalget.":"Could not save the profile selection.",
@@ -1156,7 +1158,7 @@ const TEXT := {
 	"Ekspedisjonsgruppa": "Expedition party",
 	"Skjul logg": "Hide log",
 	"Eventyrlogg": "Adventure log",
-	"Sett sammen gruppa og se hva hver eventyrer bidrar med.": "Assemble your party and see what each adventurer brings to the group.",
+	"Sett sammen gruppa og sammenlign figurene.": "Build your party and compare heroes.",
 	"Velg ferdig figur": "Choose a preset hero",
 	"Ferdige figurer": "Preset heroes",
 	"Lag egen figur": "Create your own",

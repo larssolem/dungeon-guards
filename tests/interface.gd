@@ -138,7 +138,8 @@ func _run() -> void:
 	_require(levels._step == levels.LEVEL_STEP and levels._level_filter == 2 and levels._slot == 0, "oldest unspent level first")
 	_require(levels._options.find_child("rank_2", true, false) != null and levels._options.find_child("skill_2", true, false) != null,
 		"level builder combines training and feats")
-	_select_item(levels._options, "class_2", "lock_study")
+	levels._options.find_child("class_2",true,false).pressed.emit()
+	levels._gallery.find_child("Choice_lock_study",true,false).pressed.emit()
 	levels._next_choice.pressed.emit()
 	_require(levels._slot == 1 and levels._level_filter == 2, "next open hero on same level")
 	levels._select_level(4)
