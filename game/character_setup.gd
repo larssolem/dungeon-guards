@@ -7,6 +7,7 @@ signal continue_selected
 const Language = preload("res://game/language.gd")
 const Art = preload("res://game/hud_art.gd")
 const Techniques = preload("res://game/techniques.gd")
+const SetDetails = preload("res://game/set_details.gd")
 const Loot = preload("res://game/loot.gd")
 const Tactics = preload("res://game/party_tactics.gd")
 const Characters = preload("res://game/characters.gd")
@@ -658,6 +659,11 @@ func _with_choice(key: String, value: String, growth: bool) -> Dictionary:
 	if key == "origin" and not Characters.valid_option(draft.build, "heritage", draft.get("heritage", ""), draft):
 		draft.erase("heritage")
 	if key == "build":
+		for slot in Loot.SLOTS:
+			if draft.has(slot) and not Loot.matches_class(draft, draft[slot]):
+				draft.erase(slot)
+		if not Loot.can_engrave(draft):
+			draft.erase("engraving")
 		draft.erase("path")
 		draft.erase("priority")
 		draft.erase("previous_spells")
@@ -697,6 +703,9 @@ func _review(before: Dictionary, after: Dictionary, changed: String) -> void:
 		var key: String = field[0]
 		if changed != key and before.get(key,"") != after.get(key,"") and field[1].has(before.get(key)):
 			lost.append(field[1][before[key]].title)
+	for slot in Loot.SLOTS:
+		if before.has(slot) and not after.has(slot) and changed != slot:
+			lost.append(Loot.title(before[slot]))
 	for key in Options.SPELL_SLOTS:
 		if changed != key and before.has(key) and not after.has(key) and Options.SPELLS.has(before[key]):
 			lost.append(Options.SPELLS[before[key]].title)
@@ -903,7 +912,7 @@ func _show_options() -> void:
 			for slot: String in Loot.SLOTS:
 				var ids := []
 				for id: String in _matching(Loot.ITEMS, "slot", slot):
-					if draft.get(slot) == id or Loot.available(_stock, _drafts, id) > 0:
+					if Loot.matches_class(draft, id) and (draft.get(slot) == id or Loot.available(_stock, _drafts, id) > 0):
 						ids.append(id)
 				_option(Loot.SLOTS[slot], slot, Loot.ITEMS, ids, draft)
 			if Loot.can_engrave(draft):
@@ -1346,7 +1355,7 @@ func _choice_title(catalog: Dictionary, id: String) -> String:
 	var option_title: String = item.title
 	if item.has("build") and item.get("kind") == "class" and item.build != _drafts[_slot].build:
 		option_title = Characters.CLASSES[item.build].title + " · " + option_title
-	if catalog == Loot.ITEMS:
+	if catalog == Loot.ITEMS and not item.has("class_set"):
 		option_title += " · " + Loot.SETS[Loot.set_id(id)].title
 	if Loot.legendary(id):
 		option_title += " · Legendarisk"
@@ -1407,6 +1416,8 @@ func _choice_card(key: String, id: String, item: Dictionary, title: String, reas
 	_card_line(lines, subtitle, 12, GOLD)
 	_card_line(content, detail, 13, MUTED)
 	_card_line(content, reason, 13, GOLD)
+	if Loot.SLOTS.has(key):
+		SetDetails.attach(content, id, draft, _stock)
 	card.tooltip_text = tr(title) + " · " + tr(subtitle) + " " + tr(detail) + " " + tr(reason)
 	content.minimum_size_changed.connect(func():
 		card.custom_minimum_size.y = maxf(64, content.get_combined_minimum_size().y + 18))

@@ -94,6 +94,8 @@ static func stats(build: String, level: int, training: Array, background := "", 
 
 	for slot: String in Loot.SLOTS:
 		var item: Dictionary = Loot.ITEMS.get(options.get(slot), {})
+		if item.has("class_set") and (item.build != build or item.slot != slot):
+			continue
 		Options.add_mods(extras,item.get("mods",{}))
 		if item.has("power"):
 			grants["item_" + slot] = item

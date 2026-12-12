@@ -16,6 +16,7 @@ var objective: Label
 var record: Label
 var seed_number := 9181
 var preview: Label
+var _set_class := ""
 
 
 func _ready() -> void:
@@ -224,7 +225,10 @@ func _codex(p: Dictionary) -> void:
 		danger = danger or best >= 3
 		var won: bool = route.sigils[0] in p.sigils or p.records.get("wins_"+id,0)>0
 		_label(box,("✓ " if won else "○ ") + route.boss + " · Rekord %d" % best,16,Art.JADE if won else Art.TEXT)
-	_label(box,"Unike dybdefunn · %d / %d" % [p.discoveries.size(),Loot.Heir.bases().size()])
+	var bases := Loot.Heir.bases()
+	var discovered := bases.filter(func(id): return p.discoveries.has(id))
+	_label(box,"Unike dybdefunn · %d / %d" % [discovered.size(),bases.size()])
+	_class_sets(p)
 	var owned := {}
 	for id in p.stock:
 		if p.stock[id] > 0 and Loot.ITEMS.has(id):
@@ -238,11 +242,49 @@ func _codex(p: Dictionary) -> void:
 			found += int(known)
 			parts.append(("✓ " if known else "○ ") + Loot.title(id))
 		complete = complete or found==entry.parts.size()
+		if entry.has("build"):
+			continue
 		_note(_card(),entry.title+"   ·   "+"   /   ".join(parts))
 	for milestone in [["Fullførte eventyr · 10",p.cleared.size()>=10],["Fullførte eventyr · 100",p.cleared.size()>=100],
 			["Tre seire mot hver boss",veteran],["Fare minst 3",danger],["Første komplette sett",complete],
 			["Første utfordring vunnet",p.records.get("challenges",0)>0]]:
 		_label(box,("✓ " if milestone[1] else "○ ")+milestone[0],16,Art.JADE if milestone[1] else Art.MUTED)
+
+
+func _class_sets(p: Dictionary) -> void:
+	var box := _card()
+	_label(box, "Klassesett", 21, Art.INK)
+	_note(box, "Deler fra beseirede monstre beholdes ved etappeseier. Bare hovedklassene i gruppa kan få sett.")
+	if _set_class.is_empty():
+		_set_class = p.party[0].build if not p.party.is_empty() else "rogue"
+	var grid := GridContainer.new()
+	grid.columns = 6
+	box.add_child(grid)
+	for build: String in Loot.MonsterSets.FAMILIES:
+		var button := _button(grid, Loot.MonsterSets.FAMILIES[build][0], _select_set_class.bind(build))
+		button.size_flags_horizontal = SIZE_EXPAND_FILL
+		Art.tab(button, build == _set_class)
+	for grade in Loot.MonsterSets.QUALITY.size():
+		var entry: Dictionary = Loot.SETS[Loot.MonsterSets.key(_set_class, grade)]
+		var panel := _card()
+		var chance := "   ·   %s / %s" % [Loot.MonsterSets.chance_text(Loot.MonsterSets.NORMAL[grade]),
+			Loot.MonsterSets.chance_text(Loot.MonsterSets.BOSS[grade])]
+		var heading := _row(panel)
+		_label(heading, entry.title, 19, Loot.MonsterSets.COLORS[grade]).size_flags_horizontal = SIZE_EXPAND_FILL
+		_label(heading, "Sjanse per monster / boss" + chance, 14, Art.MUTED)
+		var parts := _row(panel)
+		for id in entry.parts:
+			var item: Dictionary = Loot.ITEMS[id]
+			var known: bool = p.discoveries.has(id) or p.stock.get(id, 0) > 0
+			var part: String = Loot.SLOTS[item.slot] + " · " + item.bonus
+			var label := _label(parts, ("✓ " if known else "○ ") + part, 15, Art.JADE if known else Art.MUTED)
+			label.size_flags_horizontal = SIZE_EXPAND_FILL
+		_note(panel, "2 / 3 · " + entry.pair + "\n3 / 3 · " + entry.full)
+
+
+func _select_set_class(build: String) -> void:
+	_set_class = build
+	_show_page(_codex)
 
 
 func _profiles(p: Dictionary) -> void:

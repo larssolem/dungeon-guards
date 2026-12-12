@@ -1,5 +1,6 @@
 extends RefCounted
 
+const MonsterSets = preload("res://game/monster_sets.gd")
 const Heir = preload("res://game/heirlooms.gd")
 const SLOTS := {"ring":"Ring", "amulet":"Amulett", "boots":"Støvler","gloves":"Hansker","cloak":"Kappe","socket":"Runesokkel",
 	"belt":"Belte","bracer":"Armbånd","charm":"Talisman","crown":"Krone","brooch":"Brosje","bracers":"Armring"}
@@ -103,6 +104,8 @@ static func set_piece(id: String) -> String:
 
 
 static func set_id(id: String) -> String:
+	if ITEMS.get(id,{}).has("class_set"):
+		return ITEMS[id].class_set
 	var base := set_piece(id)
 	for key in SETS:
 		if SETS[key].parts.has(base):
@@ -114,7 +117,7 @@ static func counts(person: Dictionary) -> Dictionary:
 	var result := {}
 	for slot in SLOTS:
 		var item: String = person.get(slot,"")
-		if ITEMS.get(item,{}).get("slot") != slot:
+		if ITEMS.get(item,{}).get("slot") != slot or not matches_class(person,item):
 			continue
 		var key := set_id(item)
 		if not key.is_empty():
@@ -159,6 +162,7 @@ static func _catalog() -> Dictionary:
 				variant.mods[data[2]] = int(variant.mods.get(data[2],0)) + amount
 				items["%s_%s_%d" % [key,affix,tier]] = variant
 	Heir.catalog(items,SETS)
+	MonsterSets.catalog(items, SETS, SLOTS)
 	return items
 
 
@@ -219,8 +223,18 @@ static func legendary(id: String) -> bool:
 	return RELICS.has(id) or ITEMS.get(id,{}).get("tier",0) >= 3
 
 
+static func matches_class(person: Dictionary, id: String) -> bool:
+	var item: Dictionary = ITEMS.get(id, {})
+	return not item.has("class_set") or person.get("build") == item.build
+
+
+static func can_buy(id: String) -> bool:
+	var item: Dictionary = ITEMS.get(id, {})
+	return not item.is_empty() and not item.has("class_set") and not item.has("hoard") and not item.has("base") and not CRAFTS.has(id)
+
+
 static func can_equip(person: Dictionary, slot: String, id: String) -> bool:
-	if ITEMS.get(id,{}).get("slot") != slot:
+	if ITEMS.get(id,{}).get("slot") != slot or not matches_class(person,id):
 		return false
 	if legendary(id):
 		for other in SLOTS:
@@ -386,7 +400,7 @@ static func trade(profile: Dictionary, action: String, id := "") -> bool:
 			profile.stock.erase(key)
 		profile.gold += total
 		return total > 0
-	if action == "buy" and ITEMS.has(id) and not ITEMS[id].has("hoard") and not ITEMS[id].has("base") and not CRAFTS.has(id) and profile.gold >= ITEMS[id].price:
+	if action == "buy" and can_buy(id) and profile.gold >= ITEMS[id].price:
 		profile.gold -= ITEMS[id].price
 		profile.stock[id] = int(profile.stock.get(id, 0)) + 1
 		return true

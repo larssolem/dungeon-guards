@@ -7,6 +7,7 @@ signal trade_requested(action: String, id: String)
 const Challenges = preload("res://game/challenges.gd")
 const Language = preload("res://game/language.gd")
 const Art = preload("res://game/hud_art.gd")
+const SetDetails = preload("res://game/set_details.gd")
 const Loot = preload("res://game/loot.gd")
 const Tactics = preload("res://game/party_tactics.gd")
 const Dungeons = preload("res://game/dungeons.gd")
@@ -145,18 +146,18 @@ func _comparison(id: String) -> void:
 	_description(row,"Utstyrt · "+(Loot.title(equipped) if Loot.ITEMS.has(equipped) else "—"),Loot.ITEMS.get(equipped,{}).get("effect",""))
 
 
+func _set_button(parent: Control, id: String) -> void:
+	var person := {}
+	if _compare and _compare.selected >= 0:
+		person = _profile.party[_compare.selected]
+	else:
+		for hero in _profile.party:
+			if Loot.matches_class(hero, id) and (person.is_empty() or hero.get(Loot.ITEMS[id].slot) == id):
+				person = hero
+	SetDetails.attach(parent, id, person, _profile.stock)
+
+
 func _catalog() -> void:
-	if _search.text.strip_edges().is_empty():
-		_label(_body,"Utstyrssett",19,GOLD)
-	for key in Loot.SETS:
-		if not _search.text.strip_edges().is_empty():
-			break
-		var set_entry: Dictionary = Loot.SETS[key]
-		var parts := PackedStringArray()
-		for part in set_entry.parts:
-			parts.append(Loot.title(part))
-		var info := _label(_body,"%s · %s\n2 · %s    3 · %s" % [set_entry.title,", ".join(parts),set_entry.pair,set_entry.full],14,MUTED)
-		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var found := false
 	for id in Loot.CRAFTS:
 		if not _matches(id):
@@ -179,6 +180,7 @@ func _catalog() -> void:
 		for material in Loot.CRAFTS[id]:
 			cost.append("%s %d/%d" % [Loot.title(material), Loot.sellable(_profile,material), Loot.CRAFTS[id][material]])
 		_description(row, Loot.title(id) + " · " + Loot.SLOTS[Loot.ITEMS[id].slot], Loot.ITEMS[id].effect)
+		_set_button(row, id)
 		_label(row, " · ".join(cost), 14, MUTED)
 		var craft := _button(row, "Lag · %d gull" % Loot.craft_price(id), _trade.bind("craft", id))
 		craft.disabled = not Loot.can_craft(_profile, id)
@@ -189,7 +191,7 @@ func _catalog() -> void:
 		var row: HBoxContainer
 		for id: String in Loot.ITEMS:
 			var item: Dictionary = Loot.ITEMS[id]
-			if item.slot != slot or Loot.CRAFTS.has(id) or not _matches(id):
+			if item.slot != slot or not Loot.can_buy(id) or not _matches(id):
 				continue
 			if row == null:
 				_label(_body, Loot.SLOTS[slot], 19, GOLD)
@@ -211,7 +213,7 @@ func _catalog() -> void:
 			var title := _row(block)
 			title.add_child(Art.glyph(Loot.icon(slot), 28, _item_color(id)))
 			_label(title, item.title, 17, INK).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			_label(block,Loot.SETS[Loot.set_id(id)].title,13,MINT)
+			_set_button(block, id)
 			var description := _label(block, item.effect, 14, MUTED)
 			description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			description.custom_minimum_size.y = 42
@@ -227,11 +229,19 @@ func _catalog() -> void:
 
 
 func _item_color(id: String) -> Color:
+	var item: Dictionary = Loot.ITEMS.get(id, {})
+	if item.has("class_set"):
+		return Loot.MonsterSets.COLORS[item.grade]
 	match id:
 		"cinder", "iron", "crag": return Art.ALERT
 		"mist", "whisper", "voice": return Color("#b6acff")
 		"salve", "oak": return MINT
 	return GOLD
+
+
+func _quality(id: String) -> int:
+	var item: Dictionary = Loot.ITEMS[id]
+	return item.grade + 1 if item.has("class_set") else item.get("tier", 0)
 
 
 func _stock() -> void:
@@ -274,7 +284,7 @@ func _stock() -> void:
 	_sorting()
 	var empty := true
 	var ids: Array = _profile.stock.keys().filter(func(id): return Loot.ITEMS.has(id))
-	ids.sort_custom(func(a,b): return Loot.ITEMS[a].get("tier",0) > Loot.ITEMS[b].get("tier",0))
+	ids.sort_custom(func(a,b): return _quality(a) > _quality(b))
 	for id: String in ids:
 		if not _matches(id) or (_filter != "" and Loot.ITEMS[id].slot != _filter):
 			continue
@@ -328,6 +338,8 @@ func _stock_row(id: String, count: int, description: String) -> void:
 	var slot: String = Loot.ITEMS.get(id, {}).get("slot", "chest")
 	row.add_child(Art.glyph(Loot.icon(slot), 30, _item_color(id)))
 	_description(row, "%d × %s" % [count, Loot.title(id)], description)
+	if Loot.ITEMS.has(id):
+		_set_button(row, id)
 	var free := Loot.sellable(_profile, id)
 	if free < count:
 		_label(row, "%d i bruk eller reservert" % (count - free), 14, MINT)
@@ -475,7 +487,18 @@ func _report() -> void:
 	if report.loot.is_empty():
 		_label(_body, "Ingen funn ennå.", 15, MUTED)
 	for id: String in report.loot:
-		_label(_body, "%d × %s" % [report.loot[id], Loot.title(id)], 16, MINT if Loot.ITEMS.has(id) else INK)
+		var item: Dictionary = Loot.ITEMS.get(id, {})
+		var title := Loot.title(id)
+		var tint := MINT if not item.is_empty() else INK
+		if item.has("class_set"):
+			title += " · " + Loot.MonsterSets.FAMILIES[item.build][0]
+			tint = _item_color(id)
+		var row := _row(_body)
+		var label := _label(row, "%d × %s" % [report.loot[id], title], 16, tint)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.size_flags_horizontal = SIZE_EXPAND_FILL
+		if not item.is_empty():
+			_set_button(row, id)
 
 
 func _description(parent: Control, title: String, hint: String) -> void:

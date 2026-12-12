@@ -21,6 +21,26 @@ Vanlig langhvile varer 45 sekunder, fullt utbygd sykestue gir 30 sekunder. Dette
 
 **Samlebok** viser kampanjefremdrift, bossrekorder, utfordringsmerker og sett. Segl teller som bevis på tidligere bossseier i eldre lagringer. Tellingen av tre seire per boss starter med denne versjonen. Vanlige deler vises fra lageret. Omsmidde og legendariske varianter teller som den opprinnelige settdelen. Oppdagede dybdedeler huskes også etter salg.
 
+## Klassesett
+
+Åpne **Leir → Samlebok → Klassesett** og velg en klasse. Hver av de 17 klassene har tre egne sett med ring, amulett og støvler. Haken viser at du har funnet delen minst én gang, også etter salg. **Figurark → Utstyr** viser hvilke bonuser som er aktive.
+
+Klikk på **Settdel** for å se hvilke deler som er utstyrt, ligger i beholdningen eller mangler, og hvilke bonuser som er aktive. Tallet **2/3** betyr at den valgte figuren har på seg to av tre deler. Du kan se hvordan et bytte påvirker settene uten å bytte utstyr.
+
+Hvert felt monster gir én trekning i en vunnet dungeonetappe. I en bosskamp får selve bossen høyere sjanser. Følget får vanlige trekninger. Et rom du sniker deg forbi gir ingen trekning for fiendene du unngikk.
+
+| Kvalitet | Vanlig monster | Boss |
+|---|---:|---:|
+| Sjelden | 0,25 % | 2,5 % |
+| Episk | 0,05 % | 0,5 % |
+| Mytisk | 0,005 % | 0,075 % |
+
+Med rundt 1 340 vanlige monstre og 58 bosser på åtte timer kan gruppa forvente én mytisk del per tre døgn med kontinuerlig spilling. Tiden varierer med antall seire og flaks.
+
+Tallene gjelder én del av den aktuelle kvaliteten. Ved funn trekkes én av de ulike hovedklassene i gruppa med lik sannsynlighet. Deretter trekkes én av de tre delene. Flere figurer med samme klasse gir ingen ekstra vekt. Du kan få duplikater. Delene kan selges, men kan verken kjøpes, lages eller smies om.
+
+Bare riktig hovedklasse kan bruke delene. Ved klassebytte blir de liggende i beholdningen. To deler fra samme sett gir en fast bonus. Med alle tre beholder du bonusen og får i tillegg en effekt som utløses én gang per kamp når vilkåret er oppfylt. For eksempel gir to deler av **Knivdans** snikeren +2 angrep. Med alle tre gir treff med andre angrep også ekstra skade ved rundeslutt.
+
 ## Leir → Utfordringer
 
 På nivå 20 eller med minst én prestisjegrad kan du starte en ekspedisjonsutfordring. Gruppa må være ledig. Lukk figurverkstedet, evneboka og laugsplanen før du starter.

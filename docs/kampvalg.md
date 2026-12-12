@@ -45,7 +45,7 @@ De seks nye skolene er Stormlære, Smeltekunst, Giftsang, Lysbønn, Gravskrift o
 
 ## Finn og behold riktig eksemplar
 
-De tre grunnvalgene våpenpakke, rustning og reiseutstyr beholdes. Krone, brosje og armring øker antallet magiske plasser til 12. De 32 nye settene inngår i totalt 40 sett. To deler gir egenskaper og tre utløser en kampeffekt. Prøv to deler fra et bosssett sammen med Spolebelte og Strømbånd fra Kraftstrøm.
+De tre grunnvalgene våpenpakke, rustning og reiseutstyr beholdes. Krone, brosje og armring øker antallet magiske plasser til 12. Det finnes 40 delte sett og 51 [klassesett fra monstre](leir.md#klassesett). To deler gir egenskaper og tre utløser en kampeffekt. Prøv to deler fra et bosssett sammen med Spolebelte og Strømbånd fra Kraftstrøm.
 
 1. Åpne **Handelsboden → Beholdning**. Finn delen i lista med boss, minste dybde og observert tid per funn. Tiden er alle registrerte etappesekunder delt på antall funn av modellen. Det er et historisk snitt på tvers av ruter. Arenaen gir et separat estimat for oppsettet du prøver.
 2. Velg **Finn utstyr** i laugsplanen. Slaggkongen, Rotgnageren og Den edløse har hver sitt utvalg. På dybde 1 eller høyere gir bossen ett nummerert funn. Flere modeller åpnes med dybden. Fra dybde 5 er det mulig å finne legendariske deler. Du kan bære én legendarisk gjenstand om gangen.

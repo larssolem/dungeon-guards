@@ -318,7 +318,7 @@ func _prestige() -> void:
 
 
 func _gear() -> void:
-	check(L.SETS.size()==40 and L.SLOTS.size()==12,"sets and slots")
+	check(L.SETS.size()==40 + 3 * C.CLASSES.size() and L.SLOTS.size()==12,"sets and slots")
 	var p := Store.fresh()
 	p.party = [C.example("fighter")]
 	p.stock = {"gem":5}

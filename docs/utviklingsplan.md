@@ -85,7 +85,7 @@ Numrene 1–5 i sjekklista følger de opprinnelige målene. Rundene under følge
 
 ### 4. Et omfattende utstyrssystem
 
-- [x] 12 magiske plasser, tre grunnutstyrsvalg, 40 sett, tre opprinnelige legendariske gjenstander og nummererte bossfunn, fem graveringer, runesokkel og håndverk.
+- [x] 12 magiske plasser, tre grunnutstyrsvalg, 91 sett, inkludert 51 klassesett fra monstre, tre opprinnelige legendariske gjenstander og nummererte bossfunn, fem graveringer, runesokkel og håndverk.
 - [x] Omsmiing, manuell demontering, automatisk salg av sjeldne dubletter og utstyrsoppsett per dungeon.
 - [x] **4A** Avklar hvilke av dagens tre grunnutstyrsvalg som skal bli egne utskiftbare funn. Bygg mot 12–16 plasser med reelle konkurrerende valg. Behold eksisterende utstyr ved innlasting.
 - [x] **4B** Gi enkeltgjenstander en stabil identitet. La prefiks, suffiks, kvalitet og styrke variere. To eksemplarer av samme grunnmodell skal kunne lagres og behandles hver for seg.

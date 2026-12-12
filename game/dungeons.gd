@@ -233,6 +233,7 @@ static func _next(profile: Dictionary, now: float, wounds: Array) -> void:
 	profile.run.dungeon_id = plan.id
 	if profile.run.success:
 		profile.run.drops = Loot.drops(plan.seed, route.goods, boss)
+		profile.run.drops.append_array(Loot.MonsterSets.drops(plan.seed, profile.run.get("kills", 0), boss, profile.party))
 		if floor_data.strategy.trial == "citadel":
 			var extra := Loot.citadel_drop(plan.seed,boss)
 			if not extra.is_empty():
@@ -566,6 +567,8 @@ static func _collect(profile: Dictionary, run: Dictionary, boss: bool, rewards :
 	var report: Dictionary = profile.report
 	for id: String in run.get("drops", []):
 		var item: Dictionary = Loot.ITEMS.get(id,{})
+		if item.has("class_set"):
+			profile.discoveries[id] = int(profile.discoveries.get(id, 0)) + 1
 		if item.has("serial"):
 			profile.discoveries[item.base] = int(profile.discoveries.get(item.base,0))+1
 			var operation := Loot.Heir.decide(profile,item)

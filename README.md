@@ -21,6 +21,8 @@ Recruit up to four heroes and select **Use party**. Use **Q** and **E** to rotat
 
 Open **Camp** from the main screen or party builder for the quick guide, guild hall, infirmary, collection and local GM. **Camp → Challenges** offers a weekly expedition, replayable challenge codes and personal bests. Earn badges for bonus objectives and one weekly chest per profile. The expedition rotates on Monday at 00:00 UTC. **Profiles and codes** provides three save slots, text backups and shareable party builds. Back up Web saves before clearing browser data. See the [camp guide](docs/leir.md) for costs, room rules and local API formats.
 
+**Camp → Collection → Class sets** lists three monster-only sets for each of the 17 classes. Rings, amulets and boots drop for primary classes in the party. Win the dungeon stage to keep the drops. Two matching pieces give a stat bonus and three unlock an effect that can trigger once per fight. [Drop rates and equipment rules](docs/leir.md#klassesett).
+
 ## Development
 
 - [game](game) contains the scenes, simulation, interface and shaders.

@@ -9,6 +9,7 @@ const CharacterSetup = preload("res://game/character_setup.gd")
 const Language = preload("res://game/language.gd")
 const Art = preload("res://game/hud_art.gd")
 const Techniques = preload("res://game/techniques.gd")
+const SetDetails = preload("res://game/set_details.gd")
 const Loot = preload("res://game/loot.gd")
 const Tactics = preload("res://game/party_tactics.gd")
 const Characters = preload("res://game/characters.gd")
@@ -328,7 +329,7 @@ func _equipment(person: Dictionary) -> void:
 	for slot: String in Loot.SLOTS:
 		var ids := []
 		for id: String in Loot.ITEMS:
-			if Loot.ITEMS[id].slot == slot and _stock.get(id, 0) > 0:
+			if Loot.ITEMS[id].slot == slot and _stock.get(id, 0) > 0 and Loot.matches_class(person, id):
 				ids.append(id)
 		_gear_slot(magic, person, slot, Loot.SLOTS[slot], Loot.icon(slot), Loot.ITEMS, ids)
 	if Loot.can_engrave(person):
@@ -354,6 +355,8 @@ func _gear_slot(parent: Control, person: Dictionary, slot: String, title: String
 	_label(header, title, 14, GOLD)
 	var equipped: String = person.get(slot, ids[0] if slot == "kit" else "")
 	var item: Dictionary = catalog.get(equipped, {})
+	if Loot.SLOTS.has(slot) and not item.is_empty():
+		SetDetails.attach(header, equipped, person, _stock)
 	if (_locked and not _next_gear) or ids.is_empty():
 		_label(parent, item.get("title", "Ingen valgt"), 16, MUTED if item.is_empty() else INK)
 	else:
